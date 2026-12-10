@@ -1,0 +1,25 @@
+
+name: Sign Universal POS APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sign-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find unsigned APK
+        run: |
+          find . -type f -iname '*unsigned.apk' -print
+
+      - name: Check APK
+        run: |
+          test -f "Universal POS-unsigned.apk"
+          ls -lh "Universal POS-unsigned.apk"
