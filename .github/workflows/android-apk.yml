@@ -1,3 +1,4 @@
+
 name: Build Universal POS Android APK
 
 on:
@@ -120,7 +121,7 @@ jobs:
           import android.print.PrintDocumentAdapter;
 
           public class MainActivity extends Activity {
-              private static final String APP_URL = "https://rahataliattari.github.io/pos/";
+              private static final String APP_URL = "https://universalpospk.github.io/pos/";
               private static final int REQ_CAMERA = 701;
               private static final int REQ_FILE = 702;
               private WebView webView;
@@ -154,7 +155,7 @@ jobs:
                           Uri uri = request.getUrl();
                           String scheme = uri.getScheme() == null ? "" : uri.getScheme();
                           if (scheme.equals("http") || scheme.equals("https")) {
-                              if (uri.getHost() != null && uri.getHost().equals("rahataliattari.github.io")) return false;
+                              if (uri.getHost() != null && uri.getHost().equals("universalpospk.github.io")) return false;
                               try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) {}
                               return true;
                           }
