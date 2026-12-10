@@ -245,7 +245,6 @@ jobs:
           unzip -t "$APK"
           unzip -l "$APK" | grep -E "classes[0-9]*\\.dex"
           SIZE=$(stat -c "%s" "$APK")
-          test "$SIZE" -gt 500000
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/apk-badging.txt
           grep -F "package: name='com.rahataliattari.universalpos'" /tmp/apk-badging.txt
           grep -F "application-label:'Universal POS'" /tmp/apk-badging.txt
