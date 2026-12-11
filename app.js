@@ -65,9 +65,11 @@ function closeModal() { stopScan(); S.setSheet = null; $('modal').hidden = true;
 
 // ───────── Permissions ─────────
 const isOwner = () => S.session && S.session.role === 'owner';
-const canEditProducts = () => S.session && ['owner', 'manager'].includes(S.session.role);
-const canDiscount = () => S.session && (S.session.role !== 'cashier' || S.cfg.cashier_discount);
-const canPrice = () => S.session && (S.session.role !== 'cashier' || S.cfg.cashier_price);
+const hasShopPermission = (key, fallback = false) =>
+  S.permissions && typeof S.permissions[key] === 'boolean' ? S.permissions[key] : fallback;
+const canEditProducts = () => S.session && hasShopPermission('products.manage', ['owner', 'manager'].includes(S.session.role));
+const canDiscount = () => S.session && hasShopPermission('billing.discount', S.session.role !== 'cashier' || !!S.cfg.cashier_discount);
+const canPrice = () => S.session && hasShopPermission('billing.change_price', S.session.role !== 'cashier' || !!S.cfg.cashier_price);
 
 // ───────── Connectivity: real server check, not just navigator.onLine ─────────
 async function pingServer() {
@@ -309,6 +311,7 @@ async function showApp() {
   applyStaticText();
   const draft = await getSetting('cart_draft', []);
   if (Array.isArray(draft) && !S.cart.length) S.cart = draft;
+  S.permissions = await getSetting('shop_permissions_' + S.session.shop_id, null);
   renderBillShell(); renderCart();
   switchTab(S.tab);
   refreshStatus();
