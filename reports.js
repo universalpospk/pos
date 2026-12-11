@@ -1,4 +1,38 @@
 // Universal POS — Reports (profit & loss, credit, top products, low stock). Read-only: everything is computed from local records.
+// Owner-only staff billing performance, grouped by the existing sales.created_by field.
+async function renderStaffPerformance(shopId, period) {
+  if (!S.session || S.session.role !== 'owner') return '';
+  const { from, to } = periodRange(period);
+  const sales = await db.sales.where('[shop_id+created_at]').between([shopId, from], [shopId, to]).toArray();
+  let members = [];
+  if (!window.POS_DEMO && navigator.onLine) {
+    try { const r = await getSb().from('shop_members').select('user_id,name,role').eq('shop_id', shopId); if (!r.error && Array.isArray(r.data)) members = r.data; } catch (e) {}
+  }
+  const people = new Map(members.map(m => [m.user_id, m]));
+  const groups = new Map();
+  for (const s of sales) {
+    const id = s.created_by || 'unknown';
+    if (!groups.has(id)) groups.set(id, { bills: 0, voids: 0, sales: 0, collected: 0, discount: 0, refunds: 0 });
+    const g = groups.get(id);
+    if (s.status === 'void') { g.voids++; continue; }
+    g.bills++; g.sales += Number(s.total || 0); g.collected += Number(s.paid || 0);
+    g.discount += Number(s.discount || 0); g.refunds += Number(s.refunded || 0);
+  }
+  const roleName = r => r === 'cashier' ? (LANG === 'ur' ? 'کیشئر' : 'Cashier') : r === 'manager' ? (LANG === 'ur' ? 'مینیجر' : 'Manager') : r === 'owner' ? (LANG === 'ur' ? 'اونر' : 'Owner') : '';
+  const fmt = n => 'Rs ' + money(round2(n));
+  const rows = [...groups.entries()].sort((a,b) => b[1].sales-a[1].sales);
+  let html = '<div class="card"><div class="sa-sec">' + (LANG === 'ur' ? 'اسٹاف کی کارکردگی' : 'Staff Performance') + '</div>';
+  html += '<div class="muted u-fs-12 u-mb-8">' + (LANG === 'ur' ? 'یہ رپورٹ صرف بلنگ کی کارکردگی دکھاتی ہے؛ دیگر انتظامی سرگرمیاں شامل نہیں۔' : 'Billing performance only; other management activities are not tracked here.') + '</div>';
+  if (!rows.length) html += '<div class="muted">' + (LANG === 'ur' ? 'اس مدت میں کوئی سیل ریکارڈ نہیں۔' : 'No sales recorded for this period.') + '</div>';
+  for (const [id,g] of rows) {
+    const m = people.get(id);
+    const name = m && m.name ? m.name : id === 'unknown' ? (LANG === 'ur' ? 'نامعلوم صارف' : 'Unassigned user') : 'ID ' + id.slice(0,8).toUpperCase();
+    const role = roleName(m && m.role);
+    html += '<div class="lrow"><div class="grow"><b>' + esc(name) + '</b><div class="muted">' + (role ? esc(role) + ' · ' : '') + g.bills + ' ' + (LANG === 'ur' ? 'بل' : 'bills') + ' · ' + (LANG === 'ur' ? 'منسوخ' : 'void') + ': ' + g.voids + '</div><div class="muted u-fs-12">' + (LANG === 'ur' ? 'ڈسکاؤنٹ' : 'Discount') + ': ' + fmt(g.discount) + ' · ' + (LANG === 'ur' ? 'ریفنڈ' : 'Refund') + ': ' + fmt(g.refunds) + '</div></div><div class="u-ta-end"><b>' + fmt(g.sales) + '</b><div class="muted u-fs-12">' + (LANG === 'ur' ? 'وصولی' : 'Collected') + ': ' + fmt(Math.max(0,g.collected-g.refunds)) + '</div></div></div>';
+  }
+  return html + '</div>';
+}
+
 async function computeReport(shopId, p) {
   const { from, to } = periodRange(p), rng = [[shopId, from], [shopId, to]];
   const allSales = await db.sales.where('[shop_id+created_at]').between(...rng).toArray();
@@ -46,7 +80,7 @@ async function renderReports() {
     ${Object.keys(r.byMethod || {}).length > 1 || (r.byMethod && !r.byMethod.cash && Object.keys(r.byMethod).length) ? `<div class="card totals"><div class="sa-sec">${t('rp_by_method')}</div>${Object.entries(r.byMethod).map(([k, v]) => row(t('pm_' + k), v)).join('')}</div>` : ''}
     ${r.days.length > 1 ? `<div class="card"><div class="sa-sec">${t('rp_daily')}</div><div class="sa-bars">${r.days.map(d => `<div><i style="height:${Math.max(3, Math.round(d.v / mx * 80))}%"></i><span class="u-fs-9">${d.n}</span></div>`).join('')}</div></div>` : ''}
     <div class="card"><div class="sa-sec">${t('rp_top')}</div>${r.top.map(([n, x]) => `<div class="lrow"><div class="grow"><b>${esc(n)}</b><div class="muted">${x.qty} ${t('rp_sold')}</div></div><b>Rs ${money(x.rev)}</b></div>`).join('') || `<div class="muted">${t('rp_none')}</div>`}</div>
-    ${low.length ? `<div class="card"><div class="sa-sec">${t('rp_low')}</div>${low.map(({ p, st }) => `<div class="lrow"><div class="grow"><b>${esc(LANG === 'ur' && p.name_ur ? p.name_ur : p.name)}</b></div><span class="bal owe">${st} / ${p.min_stock}</span></div>`).join('')}</div>` : ''}`;
+    ${low.length ? `<div class="card"><div class="sa-sec">${t('rp_low')}</div>${low.map(({ p, st }) => `<div class="lrow"><div class="grow"><b>${esc(LANG === 'ur' && p.name_ur ? p.name_ur : p.name)}</b></div><span class="bal owe">${st} / ${p.min_stock}</span></div>`).join('')}</div>` : ''}` + await renderStaffPerformance(S.session.shop_id, S.rpPeriod);
 }
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-rp]'); if (!el) return;
