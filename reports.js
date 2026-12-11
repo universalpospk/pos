@@ -66,7 +66,7 @@ async function lowStockList(shopId) {
 async function renderReports() {
   S.rpPeriod = S.rpPeriod || 'today';
   const v = $('view-reports');
-  if (!canReports()) { v.innerHTML = `<div class="muted u-ta-center u-p-24">${t('owner_mgr_only')}</div>`; return; }
+  if (!(typeof canViewReports === 'function' ? canViewReports() : canReports())) { v.innerHTML = `<div class="muted u-ta-center u-p-24">${t('owner_mgr_only')}</div>`; return; }
   const r = await computeReport(S.session.shop_id, S.rpPeriod), low = await lowStockList(S.session.shop_id);
   S.lastReport = { r, low };
   const row = (l, val, cls = '') => `<div class="${cls}"><span>${l}</span><span>Rs ${money(val)}</span></div>`, mx = Math.max(1, ...r.days.map(x => x.v));
