@@ -683,3 +683,41 @@ html[lang="ur"] .rc *:not(.cd) { letter-spacing: 0 !important; }
 #dlg .dlg-msg { font-size: 16px; line-height: 1.8; color: #222; margin-bottom: 14px; }
 #dlg .dlg-in { width: 100%; margin-bottom: 14px; }
 #dlg .dlg-act .btn { flex: 1; }
+
+
+/* ───── Professional product catalog picker ───── */
+#modal .sheet:has(.cat-head) { padding: 18px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.cat-head { padding: 2px 2px 14px; }
+.cat-kicker { color: var(--g700); font-size: 11px; font-weight: 800; letter-spacing: 1.2px; margin-bottom: 3px; }
+.cat-head h2 { font-size: 21px !important; margin: 0 0 3px !important; }
+.cat-subtitle { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.cat-filter { display: grid; grid-template-columns: 1fr; gap: 8px; padding: 12px; background: var(--g50); border: 1px solid var(--line); border-radius: 16px; }
+.cat-search, .cat-category { min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+.cat-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 2px 6px; }
+.cat-results { color: var(--muted); font-size: 12px; font-weight: 700; }
+.cat-select-all { flex: none; border: 1px solid var(--g200); background: var(--g100); color: var(--g900); border-radius: 10px; padding: 7px 11px; min-height: 36px; font-size: 12px; font-weight: 800; }
+.cat-note { color: var(--muted); background: var(--bg); border-radius: 9px; padding: 7px 10px; font-size: 11px; margin: 2px 0 10px; }
+.cat-list { display: grid; gap: 8px; padding-bottom: 8px; }
+.cat-item { display: flex; align-items: center; gap: 11px; position: relative; min-height: 68px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); cursor: pointer; box-shadow: 0 1px 3px rgba(20,50,30,.04); transition: border-color .15s, background .15s, box-shadow .15s; }
+.cat-item:has(.cat-check:checked) { border-color: var(--g500); background: var(--g50); box-shadow: inset 0 0 0 1px var(--g200); }
+.cat-item.is-added { opacity: .72; background: #f7f8f7; cursor: default; }
+.cat-check { position: absolute; width: 1px !important; height: 1px !important; min-height: 0 !important; opacity: 0; pointer-events: none; }
+.cat-checkmark { flex: none; width: 23px; height: 23px; border: 2px solid #aab8af; border-radius: 7px; background: #fff; display: grid; place-items: center; }
+.cat-check:checked + .cat-checkmark { border-color: var(--g700); background: var(--g700); }
+.cat-check:checked + .cat-checkmark::after { content: ''; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px,-1px); }
+.cat-check:focus-visible + .cat-checkmark { outline: 3px solid var(--g200); outline-offset: 2px; }
+.cat-item-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.45; }
+.cat-item-name { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+.cat-item-urdu { color: var(--muted); font-size: 12px; }
+.cat-item-meta { color: var(--muted); font-size: 11px; margin-top: 3px; }
+.cat-added-pill { flex: none; color: var(--g900); background: var(--g100); border-radius: 20px; padding: 4px 8px; font-size: 10px; font-weight: 800; }
+.cat-empty { text-align: center; padding: 28px 12px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); font-size: 13px; }
+.cat-footer { position: sticky; bottom: -14px; display: flex; align-items: center; gap: 7px; padding: 12px 0 calc(2px + env(safe-area-inset-bottom, 0px)); margin-top: 4px; background: rgba(255,255,255,.97); border-top: 1px solid var(--line); }
+.cat-footer .btn { min-height: 44px; padding: 8px 10px; border-radius: 11px; font-size: 12px; white-space: nowrap; }
+.cat-footer .cat-add-btn { flex: 1.2; background: var(--g700); color: #fff; box-shadow: 0 4px 10px rgba(15,123,63,.18); }
+.cat-footer .cat-add-btn:disabled { opacity: .45; box-shadow: none; }
+@media (min-width: 480px) {
+  #modal .sheet:has(.cat-head) { padding-inline: 20px; }
+  .cat-filter { grid-template-columns: 1.3fr 1fr; }
+  .cat-item { min-height: 64px; }
+}
