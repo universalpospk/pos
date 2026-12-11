@@ -24,6 +24,26 @@ const BUSINESS_TYPES = [
   { id: 'furniture',ur: 'فرنیچر اسٹور', en: 'Furniture Store' },
   { id: 'bakery',   ur: 'بیکری', en: 'Bakery' },
   { id: 'restaurant',ur: 'ریسٹورنٹ', en: 'Restaurant' },
+  { id: 'wholesale_grocery', ur: 'ہول سیل کریانہ', en: 'Wholesale Grocery' },
+  { id: 'cosmetics_wholesale', ur: 'کاسمیٹکس ہول سیل', en: 'Cosmetics Wholesale' },
+  { id: 'plastic', ur: 'پلاسٹک اسٹور', en: 'Plastic Store' },
+  { id: 'glass_aluminum', ur: 'شیشہ اور ایلومینیم', en: 'Glass & Aluminum' },
+  { id: 'sanitary_plumbing', ur: 'سینیٹری اور پلمبنگ', en: 'Sanitary & Plumbing' },
+  { id: 'paint', ur: 'پینٹ اسٹور', en: 'Paint Store' },
+  { id: 'hardware_store', ur: 'ہارڈویئر اسٹور', en: 'Hardware Store' },
+  { id: 'gift_decoration', ur: 'گفٹ اور ڈیکوریشن', en: 'Gift & Decoration' },
+  { id: 'sports', ur: 'اسپورٹس اسٹور', en: 'Sports Store' },
+  { id: 'baby_products', ur: 'بچوں کی اشیاء', en: 'Baby Products' },
+  { id: 'fast_food', ur: 'فاسٹ فوڈ', en: 'Fast Food' },
+  { id: 'pizza', ur: 'پیزا شاپ', en: 'Pizza Shop' },
+  { id: 'sweets_nimco', ur: 'مٹھائی اور نمکو', en: 'Sweet & Nimco' },
+  { id: 'dairy', ur: 'دودھ اور ڈیری', en: 'Dairy & Milk Shop' },
+  { id: 'meat_chicken', ur: 'گوشت اور چکن', en: 'Meat & Chicken Shop' },
+  { id: 'fruit_vegetable', ur: 'فروٹ اور سبزی', en: 'Fruit & Vegetable' },
+  { id: 'car_accessories', ur: 'کار اسیسریز', en: 'Car Accessories' },
+  { id: 'motorcycle_workshop', ur: 'موٹر سائیکل ورکشاپ', en: 'Motorcycle Workshop' },
+  { id: 'mobile_repair', ur: 'موبائل ریپئرنگ', en: 'Mobile Repairing' },
+  { id: 'printing_photocopy', ur: 'پرنٹنگ اور فوٹو کاپی', en: 'Printing & Photocopy' },
   { id: 'other',    ur: 'دیگر (خالی شروع کریں)', en: 'Other (start empty)' }
 ];
 
@@ -172,7 +192,7 @@ async function catalogSetType(shop, type) {
 }
 async function catalogStart() {
   const type = await catalogGetType(S.session.shop_id);
-  if (type && !['other', 'electric', 'tailor', 'mobile', 'computer', 'cosmetics', 'shoes', 'stationery', 'toys', 'crockery', 'furniture', 'bakery', 'restaurant'].includes(type)) return catalogOpen(type);
+  if (type && !['other', 'electric', 'tailor', 'mobile', 'computer', 'cosmetics', 'shoes', 'stationery', 'toys', 'crockery', 'furniture', 'bakery', 'restaurant', 'wholesale_grocery', 'cosmetics_wholesale', 'plastic', 'glass_aluminum', 'sanitary_plumbing', 'paint', 'hardware_store', 'gift_decoration', 'sports', 'baby_products', 'fast_food', 'pizza', 'sweets_nimco', 'dairy', 'meat_chicken', 'fruit_vegetable', 'car_accessories', 'motorcycle_workshop', 'mobile_repair', 'printing_photocopy'].includes(type)) return catalogOpen(type);
   catalogPickType(false);
 }
 
@@ -183,7 +203,7 @@ document.addEventListener('click', async ev => {
   if (ty) {
     const type = ty.dataset.catType, shop = S.session.shop_id;
     await catalogSetType(shop, type); await setSetting('catalog_prompted_' + shop, true);
-    if (['other', 'electric', 'tailor', 'mobile', 'computer', 'cosmetics', 'shoes', 'stationery', 'toys', 'crockery', 'furniture', 'bakery', 'restaurant'].includes(type)) { closeModal(); return; }
+    if (['other', 'electric', 'tailor', 'mobile', 'computer', 'cosmetics', 'shoes', 'stationery', 'toys', 'crockery', 'furniture', 'bakery', 'restaurant', 'wholesale_grocery', 'cosmetics_wholesale', 'plastic', 'glass_aluminum', 'sanitary_plumbing', 'paint', 'hardware_store', 'gift_decoration', 'sports', 'baby_products', 'fast_food', 'pizza', 'sweets_nimco', 'dairy', 'meat_chicken', 'fruit_vegetable', 'car_accessories', 'motorcycle_workshop', 'mobile_repair', 'printing_photocopy'].includes(type)) { closeModal(); return; }
     return catalogOpen(type);
   }
   if (el.closest('#cat-skip')) { await setSetting('catalog_prompted_' + S.session.shop_id, true); return closeModal(); }
