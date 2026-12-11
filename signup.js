@@ -75,16 +75,68 @@ async function signupOpen() {
       <label>${t('su_owner')}</label><input name="owner_name" required maxlength="60">
       <label>${t('su_city')}</label><input name="city" maxlength="40">
       <label>${t('phone')}</label><input name="phone" type="tel" inputmode="tel" dir="ltr" required placeholder="03001234567" autocomplete="off">
-      <label>${t('su_email')}</label><input name="email" type="email" inputmode="email" dir="ltr" required maxlength="120" autocomplete="off" autocapitalize="none" placeholder="name@example.com">
+      <label>${t('su_email')}</label><input name="email" id="su-email" type="email" inputmode="email" dir="ltr" required maxlength="120" autocomplete="off" autocapitalize="none" placeholder="name@example.com">
+      <div class="row u-mt-8"><button class="btn secondary grow" id="su-send-code" type="button">${t('su_send_code')}</button></div>
+      <label>${t('su_email_code')}</label><input name="email_code" id="su-email-code" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="one-time-code" placeholder="123456" disabled>
+      <div class="row u-mt-8"><button class="btn secondary grow" id="su-verify-code" type="button" disabled>${t('su_verify_code')}</button><span class="muted" id="su-email-status"></span></div>
       <div class="warn u-m-0n0n12">${t('su_email_warn')}</div>
       <label>${t('su_pass')}</label>${pwField('su-pass', '')}
       <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="u-pos-absolute u-left-n9999px u-w-1 u-h-1 u-op-0">
       <label class="u-mt-10 u-d-flex u-gap-8 u-ai-start"><input type="checkbox" name="terms" class="u-w-auto u-minh-0 u-mt-4"><span>${t('su_terms')}</span></label>
       <div class="errtext" id="su-err" role="alert" hidden></div>
-      <div class="row u-mt-14"><button class="btn grow" id="su-go" type="submit">${t('su_submit')}</button><button class="btn secondary" type="button" data-close>${t('cancel')}</button></div>
+      <div class="row u-mt-14"><button class="btn grow" id="su-go" type="submit" disabled>${t('su_submit')}</button><button class="btn secondary" type="button" data-close>${t('cancel')}</button></div>
     </form>`);
   if (typeof initEyes === 'function') initEyes();
   $('su-form').onsubmit = signupSubmit;
+  $('su-send-code').onclick = signupSendEmailCode;
+  $('su-verify-code').onclick = signupVerifyEmailCode;
+  $('su-email').addEventListener('input', signupEmailChanged);
+  $('su-email-code').addEventListener('input', () => { $('su-verify-code').disabled = $('su-email-code').value.replace(/\D/g, '').length !== 6; });
+}
+let SU_EMAIL_TOKEN = null;
+function signupEmailChanged() {
+  SU_EMAIL_TOKEN = null;
+  $('su-go').disabled = true;
+  $('su-email-code').disabled = true; $('su-email-code').value = '';
+  $('su-verify-code').disabled = true;
+  $('su-email-status').textContent = '';
+}
+async function signupEmailAction(body) {
+  const r = await fetch(`${POS_CONFIG.SUPABASE_URL}/functions/v1/signup`, { method: 'POST',
+    headers: { apikey: POS_CONFIG.SUPABASE_KEY, Authorization: 'Bearer ' + POS_CONFIG.SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); return { ok: r.ok && j.ok, j };
+}
+function signupError(j) {
+  const code = String(j.error || '').split(':')[0], k = 'su_err_' + code;
+  return I18N.en[k] ? t(k) : t('err_generic') + (j.error ? ' (' + j.error + ')' : '');
+}
+async function signupSendEmailCode() {
+  const email = String($('su-email').value || '').trim().toLowerCase(), err = $('su-err'), btn = $('su-send-code');
+  err.hidden = true;
+  if (!isRecoveryEmail(email)) { err.textContent = t('su_err_bad_email'); err.hidden = false; return; }
+  if (!(await pingServer())) { err.textContent = t('su_need_online'); err.hidden = false; return; }
+  btn.disabled = true; btn.textContent = '…';
+  try {
+    const r = await signupEmailAction({ action: 'send_email_otp', email, website: $('su-form').elements.website.value || '' });
+    if (!r.ok) throw new Error(signupError(r.j));
+    $('su-email-code').disabled = false; $('su-verify-code').disabled = true;
+    $('su-email-status').textContent = t('su_code_sent');
+  } catch(e) { err.textContent = e.message || t('err_generic'); err.hidden = false; }
+  finally { btn.disabled = false; btn.textContent = t('su_send_code'); }
+}
+async function signupVerifyEmailCode() {
+  const email = String($('su-email').value || '').trim().toLowerCase(), code = $('su-email-code').value.replace(/\D/g, ''), err = $('su-err'), btn = $('su-verify-code');
+  err.hidden = true;
+  if (code.length !== 6) { err.textContent = t('su_err_bad_code'); err.hidden = false; return; }
+  btn.disabled = true; btn.textContent = '…';
+  try {
+    const r = await signupEmailAction({ action: 'verify_email_otp', email, code });
+    if (!r.ok || !r.j.verification_token) throw new Error(signupError(r.j));
+    SU_EMAIL_TOKEN = r.j.verification_token; $('su-go').disabled = false;
+    $('su-email').readOnly = true; $('su-email-code').disabled = true; $('su-send-code').disabled = true;
+    $('su-email-status').textContent = t('su_email_verified');
+  } catch(e) { err.textContent = e.message || t('err_generic'); err.hidden = false; btn.disabled = false; }
+  finally { btn.textContent = t('su_verify_code'); }
 }
 async function signupSubmit(ev) {
   ev.preventDefault();
@@ -97,18 +149,19 @@ async function signupSubmit(ev) {
   try { loginIdToEmail(f.phone); } catch (e) { return show(e.message); }
   f.email = String(f.email || '').trim().toLowerCase();
   if (!isRecoveryEmail(f.email)) return show(t('su_err_bad_email'));
+  if (!SU_EMAIL_TOKEN) return show(t('su_email_verify_required'));
   if (!(await pingServer())) return show(t('su_need_online'));
   btn.disabled = true; btn.textContent = '…';
   try {
     const r = await fetch(`${POS_CONFIG.SUPABASE_URL}/functions/v1/signup`, { method: 'POST',
       headers: { apikey: POS_CONFIG.SUPABASE_KEY, Authorization: 'Bearer ' + POS_CONFIG.SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ shop_name: f.shop_name, owner_name: f.owner_name, city: f.city, phone: f.phone, email: f.email, password: pw, website: f.website || '' }) });
+      body: JSON.stringify({ shop_name: f.shop_name, owner_name: f.owner_name, city: f.city, phone: f.phone, email: f.email, email_verification_token: SU_EMAIL_TOKEN, password: pw, website: f.website || '' }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) {
       const code = String(j.error || '').split(':')[0], k = 'su_err_' + code;
       return show(I18N.en[k] ? t(k) : t('err_generic') + (j.error ? ' (' + j.error + ')' : ''));
     }
-    SU_INFO = null;
+    SU_INFO = null; SU_EMAIL_TOKEN = null;
     if (j.pending) {
       openModal(`<h2>${t('su_done_title')}</h2><p>${t('su_done_pending')}</p><button class="btn block" data-close>${t('close')}</button>`);
       $('in-email').value = f.phone; return;
