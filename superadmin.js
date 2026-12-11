@@ -640,38 +640,6 @@ function saAnnForm() {
   };
 }
 
-// ───────── Actions (data-sa="name|arg") ─────────
-const SA_ACT = {
-  nudge: id => { const u = SAD.users.find(x => x.id === id); if (u) saNudge([u]); },
-  nudgeall: () => saNudge(actInactive()),
-  useract: id => saUserActivity(id),
-  tab: k => { SAS.tab = k; saRender(); },
-  lang: async () => { await saveCfg('lang', LANG === 'ur' ? 'en' : 'ur'); setLang(S.cfg.lang); applyStaticText(); saRender(); },
-  exit: () => exitSuperAdmin(),
-  stat: k => { SAS.tab = 'shops'; SAS.filter = k; SAS.q = ''; saRender(); },
-  filter: k => { SAS.filter = k; saRender(); },
-  shop: id => saShopDetail(id), shopnew: () => saShopForm(null), shopedit: id => saShopForm(id), renew: id => saRenewForm(id), payadd: () => saRenewForm(null),
-  approve: id => {
-    const s = SAD.shops.find(x => x.id === id); if (!s) return;
-    s.approval = 'approved'; s.trial = true; s.expires_at = saIso(Math.max(0, SAD.settings.demo_days));    // the demo clock starts at approval
-    saLog('signup_approve', s.name); saCommit().then(ok => { if (ok) { toast(t('saved')); closeModal(); saRender(); } });
-  },
-  reject: async id => {
-    const s = SAD.shops.find(x => x.id === id); if (!s || !await askConfirm(t('sa_confirm_reject'))) return;
-    s.approval = 'rejected'; saLog('signup_reject', s.name); saCommit().then(ok => { if (ok) { toast(t('saved')); closeModal(); saRender(); } });
-  },
-  toggle: async id => {
-    const s = SAD.shops.find(x => x.id === id);
-    if (s.suspended) { if (!await askConfirm(t('sa_confirm_activate'))) return; s.suspended = false; s.suspend_reason = ''; saLog('shop_activate', s.name); }
-    else { const r = await askPrompt(t('sa_reason'), ''); if (r === null) return; s.suspended = true; s.suspend_reason = r.trim(); saLog('shop_suspend', s.name, s.suspend_reason); }
-    saSave(); closeModal(); toast(t('saved')); saRender();
-  },
-  archive: async id => {
-    const s = SAD.shops.find(x => x.id === id);
-    if (!s.archived && !await askConfirm(t('sa_confirm_archive'))) return;
-    s.archived = !s.archived; saLog(s.archived ? 'shop_archive' : 'shop_restore', s.name); saSave(); closeModal(); toast(t('saved')); saRender();
-  },
-
 const SA_PERMISSION_ITEMS = [
   ['billing.create','Create bills'],['billing.discount','Apply discounts'],['billing.change_price','Change selling price'],
   ['billing.void','Void bills'],['billing.refund','Process refunds'],['products.view','View products'],
@@ -738,6 +706,42 @@ async function saSetPermission(shopId, target, roleOrUser, key, value) {
     return saShopPermissions(shopId);
   } catch (e) { toast(e.message || t('err_generic'), 5000); }
 }
+
+  permissions: id => saShopPermissions(id),
+  permrole: (sid, role, key, value) => saSetPermission(sid,'role',role,key,value),
+  permmember: (sid, uid, key, value) => saSetPermission(sid,'member',uid,key,value),
+
+// ───────── Actions (data-sa="name|arg") ─────────
+const SA_ACT = {
+  nudge: id => { const u = SAD.users.find(x => x.id === id); if (u) saNudge([u]); },
+  nudgeall: () => saNudge(actInactive()),
+  useract: id => saUserActivity(id),
+  tab: k => { SAS.tab = k; saRender(); },
+  lang: async () => { await saveCfg('lang', LANG === 'ur' ? 'en' : 'ur'); setLang(S.cfg.lang); applyStaticText(); saRender(); },
+  exit: () => exitSuperAdmin(),
+  stat: k => { SAS.tab = 'shops'; SAS.filter = k; SAS.q = ''; saRender(); },
+  filter: k => { SAS.filter = k; saRender(); },
+  shop: id => saShopDetail(id), shopnew: () => saShopForm(null), shopedit: id => saShopForm(id), renew: id => saRenewForm(id), payadd: () => saRenewForm(null),
+  approve: id => {
+    const s = SAD.shops.find(x => x.id === id); if (!s) return;
+    s.approval = 'approved'; s.trial = true; s.expires_at = saIso(Math.max(0, SAD.settings.demo_days));    // the demo clock starts at approval
+    saLog('signup_approve', s.name); saCommit().then(ok => { if (ok) { toast(t('saved')); closeModal(); saRender(); } });
+  },
+  reject: async id => {
+    const s = SAD.shops.find(x => x.id === id); if (!s || !await askConfirm(t('sa_confirm_reject'))) return;
+    s.approval = 'rejected'; saLog('signup_reject', s.name); saCommit().then(ok => { if (ok) { toast(t('saved')); closeModal(); saRender(); } });
+  },
+  toggle: async id => {
+    const s = SAD.shops.find(x => x.id === id);
+    if (s.suspended) { if (!await askConfirm(t('sa_confirm_activate'))) return; s.suspended = false; s.suspend_reason = ''; saLog('shop_activate', s.name); }
+    else { const r = await askPrompt(t('sa_reason'), ''); if (r === null) return; s.suspended = true; s.suspend_reason = r.trim(); saLog('shop_suspend', s.name, s.suspend_reason); }
+    saSave(); closeModal(); toast(t('saved')); saRender();
+  },
+  archive: async id => {
+    const s = SAD.shops.find(x => x.id === id);
+    if (!s.archived && !await askConfirm(t('sa_confirm_archive'))) return;
+    s.archived = !s.archived; saLog(s.archived ? 'shop_archive' : 'shop_restore', s.name); saSave(); closeModal(); toast(t('saved')); saRender();
+  },
 
   permissions: id => saShopPermissions(id),
   permrole: (sid, role, key, value) => saSetPermission(sid,'role',role,key,value),
