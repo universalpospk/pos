@@ -130,8 +130,9 @@ async function syncPush(sb, shop) {
             await logSync('warn', `plan limit reached on ${table}`, out.id);
             if (!syncPush._warned) { syncPush._warned = true; toast(t('plan_limit_hit'), 8000); }
           } else if (out.status === 'denied') {       // role not allowed on the server: stop retrying, show as failed
-            await db.sync_queue.bulkUpdate(g.seqs.map(seq => ({ key: seq, changes: { status: 'failed', last_error: 'denied' } })));
-            await logSync('warn', `denied by server (role) on ${table}`, out.id);
+            await db.sync_queue.bulkUpdate(g.seqs.map(seq => ({ key: seq, changes: { status: 'blocked', last_error: 'permission_denied', next_retry_at: 0 } })));
+            await logSync('warn', `blocked by server permission on ${table}; local data retained`, out.id);
+            if (!syncPush._permissionWarned) { syncPush._permissionWarned = true; toast(LANG === 'ur' ? 'اس کام کی اجازت نہیں؛ مقامی ڈیٹا محفوظ ہے۔ سپر ایڈمن سے اجازت لیں۔' : 'Permission denied. Local data is محفوظ; ask your Super Admin for access.', 8000); }
           }
           total++; progressed = true;
         }
@@ -262,7 +263,7 @@ async function syncTrimLogs() {
 }
 
 async function syncRetryFailed() {
-  await db.sync_queue.where('status').equals('failed').modify({ status: 'pending', attempts: 0, next_retry_at: 0 });
+  await db.sync_queue.where('status').anyOf('failed', 'blocked').modify({ status: 'pending', attempts: 0, last_error: null, next_retry_at: 0 });
   return syncRun();
 }
 
