@@ -70,6 +70,10 @@ const hasShopPermission = (key, fallback = false) =>
 const canEditProducts = () => S.session && hasShopPermission('products.manage', ['owner', 'manager'].includes(S.session.role));
 const canDiscount = () => S.session && hasShopPermission('billing.discount', S.session.role !== 'cashier' || !!S.cfg.cashier_discount);
 const canPrice = () => S.session && hasShopPermission('billing.change_price', S.session.role !== 'cashier' || !!S.cfg.cashier_price);
+const canViewProducts = () => S.session && hasShopPermission('products.view', true);
+const canViewCustomers = () => S.session && hasShopPermission('customers.manage', true);
+const canViewReports = () => S.session && hasShopPermission('reports.view', ['owner', 'manager'].includes(S.session.role));
+const canManageExpenses = () => S.session && hasShopPermission('expenses.manage', ['owner', 'manager'].includes(S.session.role));
 
 // ───────── Connectivity: real server check, not just navigator.onLine ─────────
 async function pingServer() {
@@ -334,8 +338,11 @@ function switchTab(tab) {
   const FEAT = { customers: 'customers', purchases: 'purchases', expenses: 'expenses', reports: 'reports' };
   if (FEAT[tab] && typeof planAllows === 'function' && !planAllows(FEAT[tab])) return toast(t('feat_off'), 4000);
   if (tab === 'purchases' && !canPurchase()) return toast(t('owner_mgr_only'), 3000);
+  if (tab === 'products' && !canViewProducts()) return toast(t('owner_mgr_only'), 3000);
+  if (tab === 'customers' && !canViewCustomers()) return toast(t('owner_mgr_only'), 3000);
   if (typeof actLog === 'function') actLog('s', 'tab:' + tab);
-  if ((tab === 'expenses' || tab === 'reports') && !canReports()) return toast(t('owner_mgr_only'), 3000);
+  if (tab === 'expenses' && !canManageExpenses()) return toast(t('owner_mgr_only'), 3000);
+  if (tab === 'reports' && !canViewReports()) return toast(t('owner_mgr_only'), 3000);
   S.tab = tab;
   for (const k of VIEWS) $('view-' + k).hidden = k !== tab;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
