@@ -681,11 +681,30 @@ async function saShopPermissions(shopId) {
   const auditHtml = auditRows.slice(0,12).map(a => `<div class="muted u-mb-6">${esc(a.target_type === 'role' ? a.target_role : (users.find(u => u.user_id === a.target_user_id)?.name || 'Staff'))} · ${esc(a.permission_key)}: ${a.new_enabled ? 'ON' : 'OFF'} · ${esc(new Date(a.changed_at).toLocaleString())}</div>`).join('');
   openModal(`<h2>${LANG === 'ur' ? 'ملازمین کی اجازتیں' : 'Staff permissions'}</h2>
     <div class="muted u-mb-8">${esc(shop.name)} · Owner permissions remain protected.</div>
+    <div class="row u-mb-8"><button class="btn secondary sm grow" data-sa="permpreset|${shopId}|small">Small shop</button><button class="btn secondary sm grow" data-sa="permpreset|${shopId}|medium">Medium shop</button><button class="btn secondary sm grow" data-sa="permpreset|${shopId}|large">Large shop</button></div>
     <div class="sa-sec">Manager permissions</div>${roleHtml('manager')}
     <div class="sa-sec u-mt-10">Cashier permissions</div>${roleHtml('cashier')}
     <div class="sa-sec u-mt-10">Individual staff overrides</div>${memberHtml}
     <div class="sa-sec u-mt-10">Recent permission history</div>${auditHtml || '<div class="muted">No changes yet.</div>'}
     <button class="btn secondary block u-mt-12" data-close>${t('close')}</button>`);
+}
+async function saApplyPermissionPreset(shopId, preset) {
+  const cashier = new Set(['billing.create','products.view','stock.view','customers.manage']);
+  if (preset !== 'small') ['billing.discount','purchases.view','reports.view'].forEach(k => cashier.add(k));
+  if (preset === 'large') ['billing.change_price','stock.adjust'].forEach(k => cashier.add(k));
+  try {
+    for (const [role, key] of ['manager','cashier'].flatMap(r => SA_PERMISSION_ITEMS.map(([k]) => [r,k]))) {
+      const enabled = role === 'manager'
+        ? !['settings.manage','staff.manage'].includes(key)
+        : cashier.has(key);
+      const { error } = await getSb().rpc('admin_set_shop_role_permission', {
+        p_shop: shopId, p_role: role, p_permission: key, p_enabled: enabled
+      });
+      if (error) throw error;
+    }
+    toast(LANG === 'ur' ? 'پری سیٹ لاگو ہوگیا' : 'Preset applied');
+    return saShopPermissions(shopId);
+  } catch (e) { toast(e.message || t('err_generic'), 5000); }
 }
 async function saSetPermission(shopId, target, roleOrUser, key, value) {
   try {
@@ -740,6 +759,7 @@ const SA_ACT = {
   },
 
   permissions: id => saShopPermissions(id),
+  permpreset: (sid, preset) => saApplyPermissionPreset(sid,preset),
   permrole: (sid, role, key, value) => saSetPermission(sid,'role',role,key,value),
   permmember: (sid, uid, key, value) => saSetPermission(sid,'member',uid,key,value),
   useradd: sid => saUserForm(null, sid), useredit: id => saUserForm(id),
