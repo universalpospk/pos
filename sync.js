@@ -56,6 +56,13 @@ async function syncRunOnce(opts = {}) {
       if (!ses || !ses.session) { SYNC.lastError = 'auth'; await logSync('warn', 'sync: no auth session'); return { error: 'auth' }; }
       if (!(await pingServer())) return { offline: true };
       const shop = await getSetting('shop_id'); if (!shop) return { error: 'no_shop' };
+      try {
+        const { data: perms, error: permError } = await sb.rpc('get_my_shop_permissions', { p_shop: shop });
+        if (!permError && perms && typeof perms === 'object') {
+          S.permissions = perms;
+          await setSetting('shop_permissions_' + shop, perms);
+        }
+      } catch (permLoadError) { /* keep the last verified local permission snapshot while offline */ }
       const pushed = await syncPush(sb, shop);
       const pulled = await syncPull(sb, shop);
       await syncShopCfg(sb, shop);                  // رسید کی سیٹنگز (فون، پتہ...) سرور کے ساتھ
