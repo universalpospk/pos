@@ -1,6 +1,6 @@
 // Universal POS — Expenses. Loaded before reports.js and app.js. Uses the existing `expenses` table (no schema change).
 const EXP_CATS = ['rent', 'electricity', 'salary', 'transport', 'food', 'repair', 'other'];
-const canReports = () => S.session && ['owner', 'manager'].includes(S.session.role);
+const canReports = () => S.session && (typeof hasShopPermission === 'function' ? hasShopPermission('expenses.manage', ['owner', 'manager'].includes(S.session.role)) : ['owner', 'manager'].includes(S.session.role));
 
 // today | week (last 7 days) | month (since the 1st) -> ISO range [from, to)
 function periodRange(p) {
