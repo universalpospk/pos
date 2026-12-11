@@ -304,6 +304,8 @@ onUI('change', 70, async ev => {
 
 // ═════════ App rows of the Settings screen: install button, About, notification block (moved here from extras.js) ═════════
 const APP_INFO = { version: '1.9.0', build: 'Stage 9' };
+const loginVersionEl = document.getElementById('login-app-version');
+if (loginVersionEl) loginVersionEl.textContent = `Universal POS · v${APP_INFO.version}`;
 const INSTALL = { prompt: null };
 const exStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const exIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent || '');
