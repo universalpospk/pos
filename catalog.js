@@ -104,19 +104,25 @@ async function catalogOpen(type) {
   try { await catalogLoad(type); CAT.have = await catalogHave(S.session.shop_id); }
   catch (ex) { closeModal(); return toast(ex.message || t('cat_load_fail'), 4000); }
   const catOpts = Object.entries(CAT.cats).map(([k, v]) => `<option value="${esc(k)}">${esc(catLabel(v))}</option>`).join('');
-  openModal(`<h2>${esc(catLabel(BUSINESS_TYPES.find(b => b.id === type)))}</h2>
-    <input id="cat-q" type="search" placeholder="${t('cat_search')}" class="u-w-full">
-    <select id="cat-c" class="u-w-full u-mt-8"><option value="">${t('cat_all_cats')}</option>${catOpts}</select>
-    <div class="row u-mt-8">
-      <button class="btn secondary grow" type="button" id="cat-all">${t('cat_select_shown')}</button>
-      <button class="btn grow" type="button" id="cat-add" disabled></button>
+  openModal(`<div class="cat-head">
+      <div class="cat-kicker">${LANG === 'ur' ? 'پروڈکٹ کیٹلاگ' : 'PRODUCT CATALOG'}</div>
+      <h2>${esc(catLabel(BUSINESS_TYPES.find(b => b.id === type)))}</h2>
+      <div class="cat-subtitle">${LANG === 'ur' ? 'ضروری اشیاء منتخب کریں اور اپنی دکان میں شامل کریں' : 'Choose the products you need and add them to your shop.'}</div>
     </div>
-    <div class="muted u-m-6n0">${t('cat_price_note')}</div>
-    <div id="cat-info" class="muted"></div>
-    <div id="cat-list" class="u-mt-6"></div>
-    <div class="row u-mt-10">
-      <button class="btn secondary grow" type="button" id="cat-change">${t('cat_change')}</button>
+    <div class="cat-filter">
+      <input id="cat-q" type="search" placeholder="${t('cat_search')}" class="cat-search">
+      <select id="cat-c" class="cat-category"><option value="">${t('cat_all_cats')}</option>${catOpts}</select>
+    </div>
+    <div class="cat-toolbar">
+      <div id="cat-info" class="cat-results"></div>
+      <button class="cat-select-all" type="button" id="cat-all">${t('cat_select_shown')}</button>
+    </div>
+    <div class="cat-note">${t('cat_price_note')}</div>
+    <div id="cat-list" class="cat-list"></div>
+    <div class="cat-footer">
+      <button class="btn secondary" type="button" id="cat-change">${t('cat_change')}</button>
       <button class="btn secondary" type="button" data-close>${t('cancel')}</button>
+      <button class="btn cat-add-btn" type="button" id="cat-add" disabled></button>
     </div>`);
   catalogRenderList();
 }
@@ -129,19 +135,26 @@ function catalogFiltered() {
 function catalogRenderList() {
   const list = catalogFiltered(), shown = list.slice(0, CAT_SHOW);
   $('cat-list').innerHTML = shown.map(r => {
-    const have = catIsHave(r);
-    return `<label class="card row u-ai-center u-gap-10">
-      <input type="checkbox" data-cat-pick="${esc(r.id)}" ${have || CAT.sel.has(r.id) ? 'checked' : ''} ${have ? 'disabled' : ''}>
-      <div class="grow"><b>${esc(r.name)}</b>${r.name_ur ? ` <span class="muted">${esc(r.name_ur)}</span>` : ''}
-        <div class="muted">${esc(r.unit)}${have ? ` · ${t('cat_added_tag')}` : ''}</div></div></label>`;
-  }).join('') || `<div class="muted u-ta-center u-p-16">${t('cat_empty')}</div>`;
-  $('cat-info').textContent = list.length > CAT_SHOW ? `${t('cat_showing')}: ${shown.length} / ${list.length}` : '';
+    const have = catIsHave(r), selected = CAT.sel.has(r.id);
+    return `<label class="cat-item ${selected ? 'is-selected' : ''} ${have ? 'is-added' : ''}">
+      <input class="cat-check" type="checkbox" data-cat-pick="${esc(r.id)}" ${have || selected ? 'checked' : ''} ${have ? 'disabled' : ''}>
+      <span class="cat-checkmark" aria-hidden="true"></span>
+      <span class="cat-item-copy">
+        <span class="cat-item-name">${esc(r.name)}</span>
+        ${r.name_ur ? `<span class="cat-item-urdu">${esc(r.name_ur)}</span>` : ''}
+        <span class="cat-item-meta">${esc(r.unit)}${have ? ` · ${t('cat_added_tag')}` : ''}</span>
+      </span>
+      ${have ? `<span class="cat-added-pill">${LANG === 'ur' ? 'شامل ہے' : 'Added'}</span>` : ''}
+    </label>`;
+  }).join('') || `<div class="cat-empty">${t('cat_empty')}</div>`;
+  $('cat-info').textContent = list.length ? `${t('cat_showing')}: ${shown.length} / ${list.length}` : '';
   catalogRenderCount();
 }
 function catalogRenderCount() {
   const b = $('cat-add'); if (!b) return;
   b.disabled = !CAT.sel.size;
-  b.textContent = CAT.sel.size ? `${t('cat_add_n')} (${CAT.sel.size})` : t('cat_add_n');
+  b.textContent = CAT.sel.size ? `${t('cat_add_n')} · ${CAT.sel.size}` : t('cat_add_n');
+  b.setAttribute('aria-label', CAT.sel.size ? `${t('cat_add_n')} ${CAT.sel.size}` : t('cat_add_n'));
 }
 
 async function catalogAddSelected() {
