@@ -26,6 +26,7 @@ async function renderSales(append = false) {
 
 // ───────── Partial return ─────────
 async function showReturnForm(saleId) {
+  if (!hasShopPermission('billing.refund', S.session && S.session.role !== 'cashier')) return toast(t('owner_mgr_only'), 3000);
   const r = await getSaleWithItems(saleId); if (!r) return;
   openModal(`<h2>${t('return_items')}</h2>
     ${r.items.filter(i => i.qty > 0).map(i => `<div class="card"><div class="row"><div class="grow"><b>${esc(i.product_name)}</b>
@@ -65,7 +66,7 @@ async function showReceipt(saleId) {
     </div>
     ${r.sale.status === 'void' ? `<div class="warn u-mt-10">${t('sale_void')}${r.sale.void_reason ? ': ' + esc(r.sale.void_reason) : ''}</div>`
       + (canEditProducts() ? `<button class="btn danger block u-mt-10" id="btn-delvoid">${t('del_void_sale')}</button>` : '')
-      : canEditProducts() ? `<button class="btn block u-mt-10" id="btn-editsale">${ic('edit', 18)} ${t('edit_btn')}</button><button class="btn secondary block u-mt-10" id="btn-return">${t('return_items')}</button><button class="btn danger block u-mt-10" id="btn-void">${t('void_sale')}</button>` : ''}
+      : `<div class="u-col u-gap-8">${canEditProducts() && hasShopPermission('billing.void', S.session && S.session.role !== 'cashier') ? `<button class="btn block" id="btn-editsale">${ic('edit', 18)} ${t('edit_btn')}</button>` : ''}${hasShopPermission('billing.refund', S.session && S.session.role !== 'cashier') ? `<button class="btn secondary block" id="btn-return">${t('return_items')}</button>` : ''}${hasShopPermission('billing.void', S.session && S.session.role !== 'cashier') ? `<button class="btn danger block" id="btn-void">${t('void_sale')}</button>` : ''}</div>`}
     ${r.sale.returned_total > 0 ? `<div class="muted u-mt-8">${t('returned_total')}: ${money(r.sale.returned_total)}${r.sale.refunded > 0 ? ' · ' + t('refund_cash') + ': ' + money(r.sale.refunded) : ''}</div>` : ''}`);
   if ($('btn-return')) $('btn-return').onclick = () => showReturnForm(saleId);
   if ($('btn-editsale')) $('btn-editsale').onclick = () => startEditSale(saleId);
