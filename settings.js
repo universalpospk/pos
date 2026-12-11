@@ -31,12 +31,15 @@ async function renderSettings() {
   const bizCur = typeof BUSINESS_TYPES !== 'undefined' ? BUSINESS_TYPES.find(x => x.id === c.business_type) : null;
   const bizSub = bizCur ? esc(catLabel(bizCur)) : t('biz_not_set');
   const bizBody = typeof BUSINESS_TYPES === 'undefined' ? '' : `<div class="muted u-mb-10">${t('biz_hint')}</div>
-      <label for="set-biz-search"> ${t('set_sec_biz')} · ${LANG === 'ur' ? 'تلاش' : 'Search'} </label>
-      <input id="set-biz-search" type="search" class="u-w-full" placeholder="${LANG === 'ur' ? 'نام لکھ کر تلاش کریں…' : 'Search business type…'}" autocomplete="off" ${rdis}>
-      <select id="set-biz-type" class="u-w-full u-mt-8" ${rdis}>
-        <option value="">${t('biz_not_set')}</option>
-        ${BUSINESS_TYPES.map(b => `<option value="${b.id}" ${c.business_type === b.id ? 'selected' : ''}>${esc(catLabel(b))}</option>`).join('')}
-      </select>`
+      <div class="biz-type-picker" style="position:relative">
+        <button type="button" id="set-biz-trigger" class="btn secondary block u-w-full" aria-expanded="false" ${rdis}>${esc(bizSub)} ▾</button>
+        <div id="set-biz-menu" hidden style="position:absolute;z-index:30;top:100%;left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 8px 24px #0002">
+          <input id="set-biz-search" type="search" class="u-w-full" placeholder="${LANG === 'ur' ? 'یہاں بزنس ٹائپ تلاش کریں…' : 'Search business type…'}" autocomplete="off" ${rdis}>
+          <div id="set-biz-options" style="max-height: min(55vh, 360px);overflow-y:auto;margin-top:6px">
+            ${BUSINESS_TYPES.map(b => `<button type="button" class="btn secondary block u-w-full u-mt-6" data-biz-option="${b.id}" style="text-align:start">${esc(catLabel(b))}</button>`).join('')}
+          </div>
+        </div>
+      </div>`
     + (rdis ? `<div class="muted u-mt-8">${t('owner_only')}</div>` : '');
 
   const rstyle = c.receipt_style || 'premium';
@@ -116,15 +119,32 @@ document.addEventListener('click', ev => {
   if (ev.target.closest('[data-setact="contact"]')) { closeModal(); if (typeof ctOpen === 'function') ctOpen(); }
 });
 
-// Business type dropdown in Settings. Save the shared shop setting without opening the catalog.
-document.addEventListener('change', async ev => {
-  const b = ev.target;
-  if (!b || b.id !== 'set-biz-type' || b.disabled || typeof catalogSetType !== 'function') return;
+// Searchable business-type dropdown: the search field is inside the opened list, at the very top.
+document.addEventListener('click', async ev => {
+  const trigger = ev.target.closest('#set-biz-trigger');
+  if (trigger) {
+    const menu = document.getElementById('set-biz-menu');
+    if (!menu) return;
+    menu.hidden = !menu.hidden;
+    trigger.setAttribute('aria-expanded', String(!menu.hidden));
+    if (!menu.hidden) { const q = document.getElementById('set-biz-search'); if (q) { q.value = ''; q.focus(); } const opts = document.querySelectorAll('[data-biz-option]'); opts.forEach(x => x.hidden = false); }
+    return;
+  }
+  const option = ev.target.closest('[data-biz-option]');
+  if (!option) {
+    if (!ev.target.closest('#set-biz-menu')) { const menu = document.getElementById('set-biz-menu'); const triggerBtn = document.getElementById('set-biz-trigger'); if (menu) menu.hidden = true; if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'false'); }
+    return;
+  }
+  if (option.disabled || typeof catalogSetType !== 'function') return;
   const shop = S.session.shop_id;
-  if (!b.value) return;
-  await catalogSetType(shop, b.value);
+  await catalogSetType(shop, option.dataset.bizOption);
   await setSetting('catalog_prompted_' + shop, true);
   toast(t('biz_saved'), 2000); renderSettings(); if (S.tab === 'products') renderProducts();
+});
+document.addEventListener('input', ev => {
+  if (ev.target.id !== 'set-biz-search') return;
+  const q = ev.target.value.trim().toLocaleLowerCase();
+  document.querySelectorAll('[data-biz-option]').forEach(btn => { btn.hidden = !btn.textContent.toLocaleLowerCase().includes(q); });
 });
 
 // Bill style (premium / classic / modern): shared by every phone of the shop (owner / manager choose it)
