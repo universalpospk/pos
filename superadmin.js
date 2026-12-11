@@ -707,10 +707,6 @@ async function saSetPermission(shopId, target, roleOrUser, key, value) {
   } catch (e) { toast(e.message || t('err_generic'), 5000); }
 }
 
-  permissions: id => saShopPermissions(id),
-  permrole: (sid, role, key, value) => saSetPermission(sid,'role',role,key,value),
-  permmember: (sid, uid, key, value) => saSetPermission(sid,'member',uid,key,value),
-
 // ───────── Actions (data-sa="name|arg") ─────────
 const SA_ACT = {
   nudge: id => { const u = SAD.users.find(x => x.id === id); if (u) saNudge([u]); },
