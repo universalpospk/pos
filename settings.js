@@ -30,9 +30,13 @@ async function renderSettings() {
   // Business type: a shop setting (shared by all phones). Owner/manager change it; others only see it.
   const bizCur = typeof BUSINESS_TYPES !== 'undefined' ? BUSINESS_TYPES.find(x => x.id === c.business_type) : null;
   const bizSub = bizCur ? esc(catLabel(bizCur)) : t('biz_not_set');
-  const bizBody = typeof BUSINESS_TYPES === 'undefined' ? '' : `<div class="muted u-mb-10">${t('biz_hint')}</div>`
-    + BUSINESS_TYPES.map(b => `<button type="button" class="btn ${c.business_type === b.id ? '' : 'secondary '}block u-mb-8" data-biz-type="${b.id}" aria-pressed="${c.business_type === b.id}" ${rdis}>${esc(catLabel(b))}</button>`).join('')
-    + (rdis ? `<div class="muted">${t('owner_only')}</div>` : '');
+  const bizBody = typeof BUSINESS_TYPES === 'undefined' ? '' : `<div class="muted u-mb-10">${t('biz_hint')}</div>
+      <label for="set-biz-type">${t('set_sec_biz')}</label>
+      <select id="set-biz-type" class="u-w-full" ${rdis}>
+        <option value="">${t('biz_not_set')}</option>
+        ${BUSINESS_TYPES.map(b => `<option value="${b.id}" ${c.business_type === b.id ? 'selected' : ''}>${esc(catLabel(b))}</option>`).join('')}
+      </select>`
+    + (rdis ? `<div class="muted u-mt-8">${t('owner_only')}</div>` : '');
 
   const rstyle = c.receipt_style || 'premium';
   const receipt = `<label>${t('rs_title')}</label>
@@ -111,11 +115,14 @@ document.addEventListener('click', ev => {
   if (ev.target.closest('[data-setact="contact"]')) { closeModal(); if (typeof ctOpen === 'function') ctOpen(); }
 });
 
-// Business type picked in Settings (the catalog's own picker uses data-cat-type; this one only saves the type, it does not open the catalog)
-document.addEventListener('click', async ev => {
-  const b = ev.target.closest('[data-biz-type]'); if (!b || b.disabled || typeof catalogSetType !== 'function') return;
+// Business type dropdown in Settings. Save the shared shop setting without opening the catalog.
+document.addEventListener('change', async ev => {
+  const b = ev.target;
+  if (!b || b.id !== 'set-biz-type' || b.disabled || typeof catalogSetType !== 'function') return;
   const shop = S.session.shop_id;
-  await catalogSetType(shop, b.dataset.bizType); await setSetting('catalog_prompted_' + shop, true);
+  if (!b.value) return;
+  await catalogSetType(shop, b.value);
+  await setSetting('catalog_prompted_' + shop, true);
   toast(t('biz_saved'), 2000); renderSettings(); if (S.tab === 'products') renderProducts();
 });
 
