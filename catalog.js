@@ -192,7 +192,7 @@ async function catalogSetType(shop, type) {
 }
 async function catalogStart() {
   const type = await catalogGetType(S.session.shop_id);
-  if (type && !['other', 'electric', 'tailor', 'mobile', 'computer', 'cosmetics', 'shoes', 'stationery', 'toys', 'crockery', 'furniture', 'bakery', 'restaurant', 'wholesale_grocery', 'cosmetics_wholesale', 'plastic', 'glass_aluminum', 'sanitary_plumbing', 'paint', 'hardware_store', 'gift_decoration', 'sports', 'baby_products', 'fast_food', 'pizza', 'sweets_nimco', 'dairy', 'meat_chicken', 'fruit_vegetable', 'car_accessories', 'motorcycle_workshop', 'mobile_repair', 'printing_photocopy'].includes(type)) return catalogOpen(type);
+  if (type && !['other'].includes(type)) return catalogOpen(type);
   catalogPickType(false);
 }
 
@@ -203,7 +203,7 @@ document.addEventListener('click', async ev => {
   if (ty) {
     const type = ty.dataset.catType, shop = S.session.shop_id;
     await catalogSetType(shop, type); await setSetting('catalog_prompted_' + shop, true);
-    if (['other', 'electric', 'tailor', 'mobile', 'computer', 'cosmetics', 'shoes', 'stationery', 'toys', 'crockery', 'furniture', 'bakery', 'restaurant', 'wholesale_grocery', 'cosmetics_wholesale', 'plastic', 'glass_aluminum', 'sanitary_plumbing', 'paint', 'hardware_store', 'gift_decoration', 'sports', 'baby_products', 'fast_food', 'pizza', 'sweets_nimco', 'dairy', 'meat_chicken', 'fruit_vegetable', 'car_accessories', 'motorcycle_workshop', 'mobile_repair', 'printing_photocopy'].includes(type)) { closeModal(); return; }
+    if (['other'].includes(type)) { closeModal(); return; }
     return catalogOpen(type);
   }
   if (el.closest('#cat-skip')) { await setSetting('catalog_prompted_' + S.session.shop_id, true); return closeModal(); }
