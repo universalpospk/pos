@@ -137,17 +137,27 @@ document.addEventListener('click', async ev => {
         const vv = window.visualViewport;
         const vh = vv ? vv.height : window.innerHeight;
         const topOffset = vv ? vv.offsetTop : 0;
-        const rect = trigger.getBoundingClientRect();
-        const top = Math.max(topOffset + 8, Math.min(rect.bottom, topOffset + vh - 170));
+        // Always pin the picker to the top of the *visible* mobile screen,
+        // not beside the trigger. This keeps search and results visible above the keyboard.
+        const top = topOffset + 6;
+        const menuHeight = Math.max(110, vh - 12);
         menu.style.position = 'fixed';
-        menu.style.left = Math.max(8, rect.left) + 'px';
-        menu.style.width = Math.min(rect.width, window.innerWidth - 16) + 'px';
+        menu.style.zIndex = '9999';
+        menu.style.left = '8px';
+        menu.style.right = '8px';
+        menu.style.width = 'auto';
         menu.style.top = top + 'px';
         menu.style.bottom = 'auto';
-        menu.style.maxHeight = Math.max(120, topOffset + vh - top - 8) + 'px';
+        menu.style.maxHeight = menuHeight + 'px';
         menu.style.overflow = 'hidden';
+        menu.style.boxSizing = 'border-box';
         const list = document.getElementById('set-biz-options');
-        if (list) list.style.maxHeight = Math.max(70, topOffset + vh - top - (q ? q.offsetHeight : 48) - 30) + 'px';
+        if (list) {
+          const searchHeight = q ? q.getBoundingClientRect().height : 48;
+          list.style.maxHeight = Math.max(55, menuHeight - searchHeight - 30) + 'px';
+          list.style.overflowY = 'auto';
+          list.style.webkitOverflowScrolling = 'touch';
+        }
       };
       placeMenu();
       if (q) { q.value = ''; q.focus({ preventScroll: true }); }
