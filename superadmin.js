@@ -383,8 +383,18 @@ function saShopsList() {
     <div class="grow"><b>${esc(s.name)}</b><div class="muted">${esc(s.city)} · ${esc(s.owner_name)}</div><div class="muted">${esc(saPlanName(saPlan(s.plan_id)))} · ${saExpTxt(s)}</div></div>${stChip(s)}</div>`).join('')
     || `<div class="muted u-ta-center u-p-24">${t('sa_no_shops')}</div>`;
 }
-function saShopDetail(id) {
+async function saShopDetail(id) {
   const d = SAD, s = d.shops.find(x => x.id === id); if (!s) return;
+  if (SA_LIVE() && SA_RECOVERY_EMAILS === null && !SA_RECOVERY_LOADING) {
+    SA_RECOVERY_LOADING = true;
+    try {
+      const r = await saFn({ action: 'list_recovery_emails' });
+      SA_RECOVERY_EMAILS = Object.fromEntries((r.emails || []).map(x => [x.user_id, x.email]));
+    } catch (e) {
+      SA_RECOVERY_EMAILS = {};
+      toast(e.message || t('err_generic'), 4000);
+    } finally { SA_RECOVERY_LOADING = false; }
+  }
   const us = d.users.filter(u => u.shop_id === id), owner = us.find(u => u.role === 'owner' && u.user_id), pay = d.payments.filter(p => p.shop_id === id).slice(0, 3), p = saPlan(s.plan_id);
   const wa = waNumber(s.phone), msg = saFill(t('sa_remind_msg'), { name: s.owner_name, shop: s.name, date: s.expires_at.slice(0, 10), phone: d.settings.support_phone });
   openModal(`<div class="row"><h2 class="grow">${esc(s.name)}</h2>${stChip(s)}</div>
@@ -400,7 +410,7 @@ function saShopDetail(id) {
       <button class="btn secondary grow" data-sa="archive|${id}">${s.archived ? t('sa_restore') : t('sa_archive')}</button>
       ${wa ? `<a class="btn secondary lnk" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}">${ic('chat', 18)}</a>` : ''}<button class="btn secondary" data-sa="shoppush|${id}" aria-label="${t('sa_push_btn')}" title="${t('sa_push_btn')}">${ic('bell', 18)}</button></div>
     <div class="row u-mt-10"><div class="sa-sec grow">${t('sa_t_users')}</div><button class="btn secondary sm" data-sa="useradd|${id}">${ic('plus', 14)} ${t('sa_add_user')}</button></div>
-    ${us.map(u => `<div class="lrow u-cur-pointer"  data-sa="useredit|${u.id}"><span class="lic">${ic('user', 16)}</span><div class="grow"><b>${esc(u.name)}</b><div class="muted u-ta-start" dir="ltr">${esc(u.phone)}</div></div><span class="bal ${u.active ? 'adv' : 'zero'}">${t(u.role)}</span><button class="btn secondary sm u-mis-6" type="button" data-sa="resetpw|${u.id}" aria-label="${t('sa_reset_pw')}">${ic('key', 16)}</button></div>`).join('')}
+    ${us.map(u => { const mail = SA_LIVE() ? (SA_RECOVERY_EMAILS && u.user_id ? (SA_RECOVERY_EMAILS[u.user_id] || '') : '') : ''; const mailText = mail || (SA_LIVE() ? (LANG === 'ur' ? 'ریکوری ای میل موجود نہیں' : 'Recovery email not set') : ''); return `<div class="lrow u-cur-pointer" data-sa="useredit|${u.id}"><span class="lic">${ic('user', 16)}</span><div class="grow"><b>${esc(u.name)}</b><div class="muted u-ta-start" dir="ltr">${esc(u.phone)}</div>${SA_LIVE() ? `<div class="muted u-ta-start" dir="ltr">${esc(mailText)}</div>` : ''}</div><span class="bal ${u.active ? 'adv' : 'zero'}">${t(u.role)}</span><button class="btn secondary sm u-mis-6" type="button" data-sa="resetpw|${u.id}" aria-label="${t('sa_reset_pw')}">${ic('key', 16)}</button></div>`; }).join('')}
     <div class="sa-sec u-mt-10">${t('sa_pay_tab')}</div>
     ${pay.map(saPayRow).join('') || `<div class="muted">${t('sa_no_payments')}</div>`}
     <div class="u-mt-12"><button class="btn secondary block" data-close>${t('close')}</button></div>`);
