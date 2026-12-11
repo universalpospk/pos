@@ -12,6 +12,8 @@ const BUSINESS_TYPES = [
   { id: 'hardware', ur: 'ہارڈویئر اور پینٹ', en: 'Hardware & paint' },
   { id: 'medical',  ur: 'میڈیکل اسٹور',  en: 'Medical store' },
   { id: 'garments', ur: 'گارمنٹس',        en: 'Garments' },
+  { id: 'electric', ur: 'الیکٹرک اسٹور', en: 'Electric Store' },
+  { id: 'tailor',   ur: 'درزی / ٹیلر',    en: 'Tailor' },
   { id: 'other',    ur: 'دیگر (خالی شروع کریں)', en: 'Other (start empty)' }
 ];
 
@@ -160,7 +162,7 @@ async function catalogSetType(shop, type) {
 }
 async function catalogStart() {
   const type = await catalogGetType(S.session.shop_id);
-  if (type && type !== 'other') return catalogOpen(type);
+  if (type && !['other', 'electric', 'tailor'].includes(type)) return catalogOpen(type);
   catalogPickType(false);
 }
 
@@ -171,7 +173,7 @@ document.addEventListener('click', async ev => {
   if (ty) {
     const type = ty.dataset.catType, shop = S.session.shop_id;
     await catalogSetType(shop, type); await setSetting('catalog_prompted_' + shop, true);
-    if (type === 'other') { closeModal(); return; }
+    if (['other', 'electric', 'tailor'].includes(type)) { closeModal(); return; }
     return catalogOpen(type);
   }
   if (el.closest('#cat-skip')) { await setSetting('catalog_prompted_' + S.session.shop_id, true); return closeModal(); }
