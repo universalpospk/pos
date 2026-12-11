@@ -327,7 +327,7 @@ async function exAbout() {
   openModal(`<h2>${t('ab_title')}</h2>
     <div class="u-ta-center u-m-6n0n10"><img src="icon-192.png" alt="" width="72" height="72" class="u-br-18"><div><b>${t('app_name')}</b></div></div>
     <div class="card totals">
-      ${row(t('ab_version'), `${APP_INFO.version} (${APP_INFO.build})`)}
+      ${row(t('ab_version'), APP_INFO.version)}
       ${row(t('shop'), esc(s.shop_name || '—'))}
       ${row(t('role'), `${esc(s.user_name || '')} · ${t(s.role)}`)}
       ${window.POS_DEMO ? row(t('ab_plan'), t('ab_demo')) : `${row(t('ab_plan'), esc(s.plan_name || '—'))}${row(t('ab_expiry'), esc(exp))}`}
