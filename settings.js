@@ -101,7 +101,7 @@ async function renderSettings() {
     ${planBody ? grp(t('sg_sub'), [row('plan', 'wallet', t('sg_plan'), planTxt, planBody)]) : ''}
     ${grp(t('sg_help'), [act('btn-contact', 'chat', t('ct_btn'), ''), act('btn-help', 'help', t('help_btn'), ''), act('btn-about', 'help', t('ab_btn'), ''), row('legal', 'shield', t('lg_sec'), `v${LEGAL_CFG.version}`, legalListHtml(await getSetting(termsKey(), null)))])}
     <button class="btn secondary block logoutbtn" id="btn-logout">${ic('logout', 18)} ${t('logout')}</button>
-    <div class="appver">${t('app_name')}${typeof CT_APP_VERSION !== 'undefined' ? ' · v' + esc(CT_APP_VERSION) : ''}</div>`;
+    <div class="appver">${t('app_name')} · v${APP_INFO.version}</div>`;
   if (S.setSheet && !$('modal').hidden && S.setBodies[S.setSheet]) openSettingSheet(S.setSheet);   // a re-render (language, save...) refreshes the open sheet
   if (typeof syncUi === 'function') syncUi();
   if (typeof ctPaint === 'function') ctPaint();
