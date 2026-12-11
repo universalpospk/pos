@@ -2,7 +2,7 @@
 // Reuses customers.js helpers (balChip, waNumber, renderLedger, custLedger) and the db.js supplier/purchase functions.
 
 const SUP_PAGE = 30;
-const canPurchase = () => S.session && ['owner', 'manager'].includes(S.session.role);
+const canPurchase = () => S.session && (typeof hasShopPermission === 'function' ? hasShopPermission('purchases.view', ['owner', 'manager'].includes(S.session.role)) : ['owner', 'manager'].includes(S.session.role));
 const newPur = () => ({ supplier: null, lines: [], paid: 0, paidManual: false, updateCost: true, q: '' });
 
 // ───────── Main view: purchases list | suppliers ─────────
