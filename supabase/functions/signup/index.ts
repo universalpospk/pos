@@ -96,6 +96,10 @@ Deno.serve(async req => {
       .eq('email', recov).not('verified_at', 'is', null).eq('used', false).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (!verifiedOtp || new Date(verifiedOtp.expires_at).getTime() < Date.now() ||
         verifiedOtp.verification_token_hash !== await hash(verifyToken)) return fail('email_otp_required', 403);
+    const { data: claimedOtp, error: claimError } = await admin.from('signup_email_otps')
+      .update({ used: true, verification_token_hash: null }).eq('id', verifiedOtp.id).eq('used', false).select('id').maybeSingle();
+    if (claimError) throw new Error(claimError.message);
+    if (!claimedOtp) return fail('email_otp_required', 403);
 
     // فی IP: ایک گھنٹے میں زیادہ سے زیادہ IP_PER_HOUR کوششیں
     const since = new Date(Date.now() - 3600e3).toISOString();
@@ -128,7 +132,6 @@ Deno.serve(async req => {
     const { error: me } = await admin.from('shop_members').insert({ shop_id: shopId, user_id: created, name: owner, phone: id.phone, role: 'owner', active: true });
     if (me) { await admin.from('shops').delete().eq('id', shopId); throw new Error(me.message); }
     await admin.from('audit_log').insert({ id: crypto.randomUUID(), actor: 'signup', action: 'signup_new', target: name, detail: id.phone });
-    await admin.from('signup_email_otps').update({ used: true, verification_token_hash: null }).eq('id', verifiedOtp.id);
     created = null;                                                            // کامیاب: rollback نہیں چاہیے
     return json({ ok: true, pending, days });
   } catch (e) {
