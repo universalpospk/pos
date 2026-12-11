@@ -14,6 +14,16 @@ const BUSINESS_TYPES = [
   { id: 'garments', ur: 'گارمنٹس',        en: 'Garments' },
   { id: 'electric', ur: 'الیکٹرک اسٹور', en: 'Electric Store' },
   { id: 'tailor',   ur: 'درزی / ٹیلر',    en: 'Tailor' },
+  { id: 'mobile',   ur: 'موبائل اور اسیسریز', en: 'Mobile & Accessories' },
+  { id: 'computer', ur: 'کمپیوٹر اور آئی ٹی', en: 'Computer & IT' },
+  { id: 'cosmetics',ur: 'کاسمیٹکس اسٹور', en: 'Cosmetics Store' },
+  { id: 'shoes',    ur: 'جوتوں کی دکان', en: 'Shoes Store' },
+  { id: 'stationery',ur: 'کتابیں اور اسٹیشنری', en: 'Book & Stationery' },
+  { id: 'toys',     ur: 'کھلونوں کی دکان', en: 'Toys Store' },
+  { id: 'crockery', ur: 'کراکری اسٹور', en: 'Crockery Store' },
+  { id: 'furniture',ur: 'فرنیچر اسٹور', en: 'Furniture Store' },
+  { id: 'bakery',   ur: 'بیکری', en: 'Bakery' },
+  { id: 'restaurant',ur: 'ریسٹورنٹ', en: 'Restaurant' },
   { id: 'other',    ur: 'دیگر (خالی شروع کریں)', en: 'Other (start empty)' }
 ];
 
@@ -162,7 +172,7 @@ async function catalogSetType(shop, type) {
 }
 async function catalogStart() {
   const type = await catalogGetType(S.session.shop_id);
-  if (type && !['other', 'electric', 'tailor'].includes(type)) return catalogOpen(type);
+  if (type && !['other', 'electric', 'tailor', 'mobile', 'computer', 'cosmetics', 'shoes', 'stationery', 'toys', 'crockery', 'furniture', 'bakery', 'restaurant'].includes(type)) return catalogOpen(type);
   catalogPickType(false);
 }
 
@@ -173,7 +183,7 @@ document.addEventListener('click', async ev => {
   if (ty) {
     const type = ty.dataset.catType, shop = S.session.shop_id;
     await catalogSetType(shop, type); await setSetting('catalog_prompted_' + shop, true);
-    if (['other', 'electric', 'tailor'].includes(type)) { closeModal(); return; }
+    if (['other', 'electric', 'tailor', 'mobile', 'computer', 'cosmetics', 'shoes', 'stationery', 'toys', 'crockery', 'furniture', 'bakery', 'restaurant'].includes(type)) { closeModal(); return; }
     return catalogOpen(type);
   }
   if (el.closest('#cat-skip')) { await setSetting('catalog_prompted_' + S.session.shop_id, true); return closeModal(); }
