@@ -410,6 +410,7 @@ async function saShopDetail(id) {
       <button class="btn secondary grow" data-sa="archive|${id}">${s.archived ? t('sa_restore') : t('sa_archive')}</button>
       ${wa ? `<a class="btn secondary lnk" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}">${ic('chat', 18)}</a>` : ''}<button class="btn secondary" data-sa="shoppush|${id}" aria-label="${t('sa_push_btn')}" title="${t('sa_push_btn')}">${ic('bell', 18)}</button></div>
     <div class="row u-mt-10"><div class="sa-sec grow">${t('sa_t_users')}</div><button class="btn secondary sm" data-sa="useradd|${id}">${ic('plus', 14)} ${t('sa_add_user')}</button></div>
+    <button class="btn secondary block u-mt-8" data-sa="permissions|${id}">${ic('shield',16)} ${LANG === 'ur' ? 'ملازمین کی اجازتیں (Permissions)' : 'Manage staff permissions'}</button>
     ${us.map(u => { const mail = SA_LIVE() ? (SA_RECOVERY_EMAILS && u.user_id ? (SA_RECOVERY_EMAILS[u.user_id] || '') : '') : ''; const mailText = mail || (SA_LIVE() ? (LANG === 'ur' ? 'ریکوری ای میل موجود نہیں' : 'Recovery email not set') : ''); return `<div class="lrow u-cur-pointer" data-sa="useredit|${u.id}"><span class="lic">${ic('user', 16)}</span><div class="grow"><b>${esc(u.name)}</b><div class="muted u-ta-start" dir="ltr">${esc(u.phone)}</div>${SA_LIVE() ? `<div class="muted u-ta-start" dir="ltr">${esc(mailText)}</div>` : ''}</div><span class="bal ${u.active ? 'adv' : 'zero'}">${t(u.role)}</span><button class="btn secondary sm u-mis-6" type="button" data-sa="resetpw|${u.id}" aria-label="${t('sa_reset_pw')}">${ic('key', 16)}</button></div>`; }).join('')}
     <div class="sa-sec u-mt-10">${t('sa_pay_tab')}</div>
     ${pay.map(saPayRow).join('') || `<div class="muted">${t('sa_no_payments')}</div>`}
@@ -670,6 +671,77 @@ const SA_ACT = {
     if (!s.archived && !await askConfirm(t('sa_confirm_archive'))) return;
     s.archived = !s.archived; saLog(s.archived ? 'shop_archive' : 'shop_restore', s.name); saSave(); closeModal(); toast(t('saved')); saRender();
   },
+
+const SA_PERMISSION_ITEMS = [
+  ['billing.create','Create bills'],['billing.discount','Apply discounts'],['billing.change_price','Change selling price'],
+  ['billing.void','Void bills'],['billing.refund','Process refunds'],['products.view','View products'],
+  ['products.manage','Manage products'],['stock.view','View stock'],['stock.adjust','Adjust stock'],
+  ['purchases.view','View purchases'],['purchases.manage','Manage purchases'],['customers.manage','Manage customers'],
+  ['suppliers.manage','Manage suppliers'],['expenses.manage','Manage expenses'],['reports.view','View reports'],
+  ['reports.staff_performance','View staff performance'],['settings.manage','Manage shop settings'],['staff.manage','Manage staff']
+];
+function saPermissionDefault(role,key) {
+  if (role === 'manager') return !['settings.manage','staff.manage'].includes(key);
+  return ['billing.create','products.view','stock.view','customers.manage'].includes(key);
+}
+async function saShopPermissions(shopId) {
+  if (!SA_LIVE()) return toast('Permission management requires the live Super Admin connection.', 4500);
+  const shop = SAD.shops.find(x => x.id === shopId);
+  if (!shop) return;
+  let result;
+  try {
+    const { data, error } = await getSb().rpc('admin_get_shop_permissions', { p_shop: shopId });
+    if (error) throw error;
+    result = data || {};
+  } catch (e) { return toast(e.message || t('err_generic'), 5000); }
+  const roleRows = result.roles || [], memberRows = result.members || [], auditRows = result.audit || [];
+  const users = SAD.users.filter(u => u.shop_id === shopId && u.active && u.role !== 'owner' && u.user_id);
+  const roleHtml = role => SA_PERMISSION_ITEMS.map(([key,label]) => {
+    const row = roleRows.find(x => x.role === role && x.permission_key === key);
+    const enabled = row ? row.enabled : saPermissionDefault(role,key);
+    return `<div class="lrow"><div class="grow"><b>${esc(label)}</b><div class="muted">${esc(key)}</div></div><button class="btn sm ${enabled ? 'secondary' : 'danger'}" data-sa="permrole|${shopId}|${role}|${key}|${enabled ? '0' : '1'}">${enabled ? 'ON' : 'OFF'}</button></div>`;
+  }).join('');
+  const memberHtml = users.map(u => {
+    const overrides = memberRows.filter(x => x.user_id === u.user_id);
+    return `<div class="sa-sec u-mt-10">${esc(u.name)} · ${esc(u.role)}</div>` + SA_PERMISSION_ITEMS.map(([key,label]) => {
+      const row = overrides.find(x => x.permission_key === key);
+      const state = row ? (row.enabled ? 'allow' : 'deny') : 'default';
+      const text = state === 'allow' ? 'ALLOW' : state === 'deny' ? 'DENY' : 'ROLE DEFAULT';
+      return `<div class="lrow"><div class="grow"><b>${esc(label)}</b><div class="muted">${esc(key)}</div></div><button class="btn sm secondary" data-sa="permmember|${shopId}|${u.user_id}|${key}|${state === 'allow' ? 'deny' : state === 'deny' ? 'default' : 'allow'}">${text}</button></div>`;
+    }).join('');
+  }).join('') || `<div class="muted">${LANG === 'ur' ? 'انفرادی اجازت کے لیے فعال Manager/Cashier صارف موجود نہیں۔' : 'No active non-owner staff accounts found.'}</div>`;
+  const auditHtml = auditRows.slice(0,12).map(a => `<div class="muted u-mb-6">${esc(a.target_type === 'role' ? a.target_role : (users.find(u => u.user_id === a.target_user_id)?.name || 'Staff'))} · ${esc(a.permission_key)}: ${a.new_enabled ? 'ON' : 'OFF'} · ${esc(new Date(a.changed_at).toLocaleString())}</div>`).join('');
+  openModal(`<h2>${LANG === 'ur' ? 'ملازمین کی اجازتیں' : 'Staff permissions'}</h2>
+    <div class="muted u-mb-8">${esc(shop.name)} · Owner permissions remain protected.</div>
+    <div class="sa-sec">Manager permissions</div>${roleHtml('manager')}
+    <div class="sa-sec u-mt-10">Cashier permissions</div>${roleHtml('cashier')}
+    <div class="sa-sec u-mt-10">Individual staff overrides</div>${memberHtml}
+    <div class="sa-sec u-mt-10">Recent permission history</div>${auditHtml || '<div class="muted">No changes yet.</div>'}
+    <button class="btn secondary block u-mt-12" data-close>${t('close')}</button>`);
+}
+async function saSetPermission(shopId, target, roleOrUser, key, value) {
+  try {
+    let rpc, args;
+    if (target === 'role') {
+      rpc = 'admin_set_shop_role_permission';
+      args = { p_shop: shopId, p_role: roleOrUser, p_permission: key, p_enabled: value === '1' };
+    } else if (value === 'default') {
+      rpc = 'admin_clear_shop_member_permission';
+      args = { p_shop: shopId, p_user: roleOrUser, p_permission: key };
+    } else {
+      rpc = 'admin_set_shop_member_permission';
+      args = { p_shop: shopId, p_user: roleOrUser, p_permission: key, p_enabled: value === 'allow' };
+    }
+    const { error } = await getSb().rpc(rpc,args);
+    if (error) throw error;
+    toast(LANG === 'ur' ? 'اجازت اپڈیٹ ہوگئی' : 'Permission updated');
+    return saShopPermissions(shopId);
+  } catch (e) { toast(e.message || t('err_generic'), 5000); }
+}
+
+  permissions: id => saShopPermissions(id),
+  permrole: (sid, role, key, value) => saSetPermission(sid,'role',role,key,value),
+  permmember: (sid, uid, key, value) => saSetPermission(sid,'member',uid,key,value),
   useradd: sid => saUserForm(null, sid), useredit: id => saUserForm(id),
   mkowner: sid => {                       // shop exists but has no login: create the owner from the shop's own owner name + phone
     const s = SAD.shops.find(x => x.id === sid); if (!s) return;
@@ -741,8 +813,8 @@ const SA_ACT = {
 };
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-sa]'); if (!el) return;
-  const [a, x, y] = el.dataset.sa.split('|');
-  if (SA_ACT[a]) { saLoad(); SA_ACT[a](x, y, el); }
+  const [a, ...args] = el.dataset.sa.split('|');
+  if (SA_ACT[a]) { saLoad(); SA_ACT[a](...args, el); }
 });
 let saTimer;
 document.addEventListener('input', ev => {
