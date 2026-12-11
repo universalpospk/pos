@@ -46,6 +46,8 @@ const BUSINESS_TYPES = [
   { id: 'printing_photocopy', ur: 'پرنٹنگ اور فوٹو کاپی', en: 'Printing & Photocopy' },
   { id: 'other',    ur: 'دیگر (خالی شروع کریں)', en: 'Other (start empty)' }
 ];
+// Alphabetical A–Z list (English names); Urdu and English labels remain searchable.
+BUSINESS_TYPES.sort((a, b) => a.en.localeCompare(b.en, 'en', { sensitivity: 'base' }));
 
 const CAT = { type: null, rows: [], cats: {}, sel: new Set(), q: '', cat: '', have: null };
 const CAT_SHOW = 60;
@@ -87,8 +89,13 @@ const catIsHave = r => CAT.have && (CAT.have.ids.has(r.id) || CAT.have.names.has
 function catalogPickType(first) {
   openModal(`<h2>${t('cat_pick_title')}</h2>
     <div class="muted u-mb-10">${t('cat_pick_hint')}</div>
-    ${BUSINESS_TYPES.map(b => `<button class="btn secondary block u-mb-8"  data-cat-type="${b.id}">${esc(catLabel(b))}</button>`).join('')}
-    ${first ? `<button class="btn secondary block" id="cat-skip">${t('cat_skip')}</button>` : `<button class="btn secondary block" data-close>${t('cancel')}</button>`}`);
+    <input id="cat-type-search" type="search" class="u-w-full" placeholder="${LANG === 'ur' ? 'بزنس ٹائپ تلاش کریں…' : 'Search business type…'}" autocomplete="off">
+    <select id="cat-type-select" class="u-w-full u-mt-8">
+      <option value="">${LANG === 'ur' ? 'بزنس ٹائپ منتخب کریں' : 'Select business type'}</option>
+      ${BUSINESS_TYPES.map(b => `<option value="${b.id}">${esc(catLabel(b))}</option>`).join('')}
+    </select>
+    <button class="btn block u-mt-8" type="button" id="cat-type-choose" disabled>${LANG === 'ur' ? 'منتخب کریں' : 'Continue'}</button>
+    ${first ? `<button class="btn secondary block u-mt-8" id="cat-skip">${t('cat_skip')}</button>` : `<button class="btn secondary block u-mt-8" data-close>${t('cancel')}</button>`}`);
 }
 
 async function catalogOpen(type) {
@@ -199,11 +206,12 @@ async function catalogStart() {
 // ───────── Events (delegated; independent of app.js handlers) ─────────
 document.addEventListener('click', async ev => {
   const el = ev.target;
-  const ty = el.closest('[data-cat-type]');
-  if (ty) {
-    const type = ty.dataset.catType, shop = S.session.shop_id;
+  if (el.closest('#cat-type-choose')) {
+    const type = $('cat-type-select') && $('cat-type-select').value;
+    if (!type) return;
+    const shop = S.session.shop_id;
     await catalogSetType(shop, type); await setSetting('catalog_prompted_' + shop, true);
-    if (['other'].includes(type)) { closeModal(); return; }
+    if (type === 'other') { closeModal(); return; }
     return catalogOpen(type);
   }
   if (el.closest('#cat-skip')) { await setSetting('catalog_prompted_' + S.session.shop_id, true); return closeModal(); }
@@ -212,9 +220,28 @@ document.addEventListener('click', async ev => {
   if (el.closest('#cat-all')) { catalogFiltered().forEach(r => { if (!catIsHave(r)) CAT.sel.add(r.id); }); return catalogRenderList(); }
   if (el.closest('#cat-add')) { try { await catalogAddSelected(); } catch (ex) { toast(ex.message || t('err_generic'), 4000); } }
 });
-document.addEventListener('input', ev => { if (ev.target.id === 'cat-q') { CAT.q = ev.target.value; catalogRenderList(); } });
+document.addEventListener('input', ev => {
+  if (ev.target.id === 'cat-q') { CAT.q = ev.target.value; catalogRenderList(); return; }
+  if (ev.target.id === 'cat-type-search') {
+    const q = ev.target.value.trim().toLocaleLowerCase();
+    const sel = $('cat-type-select'); if (!sel) return;
+    const keep = sel.value;
+    [...sel.options].forEach((o, i) => { if (!i) return; const b = BUSINESS_TYPES.find(x => x.id === o.value); o.hidden = !!q && !(`${b.en} ${b.ur}`.toLocaleLowerCase().includes(q)); });
+    if (keep && sel.selectedOptions[0] && sel.selectedOptions[0].hidden) sel.value = '';
+    const btn = $('cat-type-choose'); if (btn) btn.disabled = !sel.value;
+    return;
+  }
+  if (ev.target.id === 'set-biz-search') {
+    const q = ev.target.value.trim().toLocaleLowerCase();
+    const sel = $('set-biz-type'); if (!sel) return;
+    const keep = sel.value;
+    [...sel.options].forEach((o, i) => { if (!i) return; const b = BUSINESS_TYPES.find(x => x.id === o.value); o.hidden = !!q && !(`${b.en} ${b.ur}`.toLocaleLowerCase().includes(q)); });
+    if (keep && sel.selectedOptions[0] && sel.selectedOptions[0].hidden) sel.value = '';
+  }
+});
 document.addEventListener('change', ev => {
   const el = ev.target;
   if (el.id === 'cat-c') { CAT.cat = el.value; return catalogRenderList(); }
+  if (el.id === 'cat-type-select') { const b = $('cat-type-choose'); if (b) b.disabled = !el.value; return; }
   if (el.dataset && el.dataset.catPick) { el.checked ? CAT.sel.add(el.dataset.catPick) : CAT.sel.delete(el.dataset.catPick); catalogRenderCount(); }
 });
