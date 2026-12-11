@@ -65,7 +65,7 @@ async function showReceipt(saleId) {
       <button class="btn secondary grow" data-close>${t('new_sale')}</button>
     </div>
     ${r.sale.status === 'void' ? `<div class="warn u-mt-10">${t('sale_void')}${r.sale.void_reason ? ': ' + esc(r.sale.void_reason) : ''}</div>`
-      + (canEditProducts() ? `<button class="btn danger block u-mt-10" id="btn-delvoid">${t('del_void_sale')}</button>` : '')
+      + (hasShopPermission('billing.void', S.session && S.session.role !== 'cashier') ? `<button class="btn danger block u-mt-10" id="btn-delvoid">${t('del_void_sale')}</button>` : '')
       : `<div class="u-col u-gap-8">${canEditProducts() && hasShopPermission('billing.void', S.session && S.session.role !== 'cashier') ? `<button class="btn block" id="btn-editsale">${ic('edit', 18)} ${t('edit_btn')}</button>` : ''}${hasShopPermission('billing.refund', S.session && S.session.role !== 'cashier') ? `<button class="btn secondary block" id="btn-return">${t('return_items')}</button>` : ''}${hasShopPermission('billing.void', S.session && S.session.role !== 'cashier') ? `<button class="btn danger block" id="btn-void">${t('void_sale')}</button>` : ''}</div>`}
     ${r.sale.returned_total > 0 ? `<div class="muted u-mt-8">${t('returned_total')}: ${money(r.sale.returned_total)}${r.sale.refunded > 0 ? ' · ' + t('refund_cash') + ': ' + money(r.sale.refunded) : ''}</div>` : ''}`);
   if ($('btn-return')) $('btn-return').onclick = () => showReturnForm(saleId);
