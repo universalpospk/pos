@@ -127,7 +127,49 @@ document.addEventListener('click', async ev => {
     if (!menu) return;
     menu.hidden = !menu.hidden;
     trigger.setAttribute('aria-expanded', String(!menu.hidden));
-    if (!menu.hidden) { const q = document.getElementById('set-biz-search'); if (q) { q.value = ''; q.focus(); } const opts = document.querySelectorAll('[data-biz-option]'); opts.forEach(x => x.hidden = false); }
+    if (!menu.hidden) {
+      const q = document.getElementById('set-biz-search');
+      const opts = document.querySelectorAll('[data-biz-option]');
+      opts.forEach(x => x.hidden = false);
+      // Keep the picker inside the visible screen area when the Android keyboard opens.
+      const placeMenu = () => {
+        if (menu.hidden || !trigger.isConnected) return;
+        const vv = window.visualViewport;
+        const vh = vv ? vv.height : window.innerHeight;
+        const topOffset = vv ? vv.offsetTop : 0;
+        const rect = trigger.getBoundingClientRect();
+        const top = Math.max(topOffset + 8, Math.min(rect.bottom, topOffset + vh - 170));
+        menu.style.position = 'fixed';
+        menu.style.left = Math.max(8, rect.left) + 'px';
+        menu.style.width = Math.min(rect.width, window.innerWidth - 16) + 'px';
+        menu.style.top = top + 'px';
+        menu.style.bottom = 'auto';
+        menu.style.maxHeight = Math.max(120, topOffset + vh - top - 8) + 'px';
+        menu.style.overflow = 'hidden';
+        const list = document.getElementById('set-biz-options');
+        if (list) list.style.maxHeight = Math.max(70, topOffset + vh - top - (q ? q.offsetHeight : 48) - 30) + 'px';
+      };
+      placeMenu();
+      if (q) { q.value = ''; q.focus({ preventScroll: true }); }
+      requestAnimationFrame(placeMenu);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', placeMenu);
+        window.visualViewport.addEventListener('scroll', placeMenu);
+      }
+      window.addEventListener('resize', placeMenu);
+      menu._placeBizMenu = placeMenu;
+    } else {
+      if (window.visualViewport && menu._placeBizMenu) {
+        window.visualViewport.removeEventListener('resize', menu._placeBizMenu);
+        window.visualViewport.removeEventListener('scroll', menu._placeBizMenu);
+      }
+      if (menu._placeBizMenu) window.removeEventListener('resize', menu._placeBizMenu);
+      menu._placeBizMenu = null;
+      menu.style.position = 'absolute'; menu.style.left = '0'; menu.style.right = '0';
+      menu.style.width = ''; menu.style.top = '100%'; menu.style.bottom = '';
+      menu.style.maxHeight = ''; menu.style.overflow = '';
+      const list = document.getElementById('set-biz-options'); if (list) list.style.maxHeight = 'min(55vh, 360px)';
+    }
     return;
   }
   const option = ev.target.closest('[data-biz-option]');
