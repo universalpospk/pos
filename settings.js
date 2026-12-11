@@ -31,8 +31,9 @@ async function renderSettings() {
   const bizCur = typeof BUSINESS_TYPES !== 'undefined' ? BUSINESS_TYPES.find(x => x.id === c.business_type) : null;
   const bizSub = bizCur ? esc(catLabel(bizCur)) : t('biz_not_set');
   const bizBody = typeof BUSINESS_TYPES === 'undefined' ? '' : `<div class="muted u-mb-10">${t('biz_hint')}</div>
-      <label for="set-biz-type">${t('set_sec_biz')}</label>
-      <select id="set-biz-type" class="u-w-full" ${rdis}>
+      <label for="set-biz-search"> ${t('set_sec_biz')} · ${LANG === 'ur' ? 'تلاش' : 'Search'} </label>
+      <input id="set-biz-search" type="search" class="u-w-full" placeholder="${LANG === 'ur' ? 'نام لکھ کر تلاش کریں…' : 'Search business type…'}" autocomplete="off" ${rdis}>
+      <select id="set-biz-type" class="u-w-full u-mt-8" ${rdis}>
         <option value="">${t('biz_not_set')}</option>
         ${BUSINESS_TYPES.map(b => `<option value="${b.id}" ${c.business_type === b.id ? 'selected' : ''}>${esc(catLabel(b))}</option>`).join('')}
       </select>`
