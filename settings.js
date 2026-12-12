@@ -131,6 +131,7 @@ function openSettingSheet(id) {
   S.setSheet = id;
   openModal(`<h2 class="u-mt-0">${esc(b.title)}</h2><div class="sbody">${b.body}</div><div class="u-mt-12"><button class="btn secondary block" data-close>${t('close')}</button></div>`);
   if (typeof syncUi === 'function') syncUi();
+  if (id === 'data' && isOwner()) driveBackupStatus();
 }
 document.addEventListener('click', ev => {
   const r = ev.target.closest('[data-setrow]'); if (r) return openSettingSheet(r.dataset.setrow);
