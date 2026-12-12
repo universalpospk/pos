@@ -12,6 +12,7 @@ const SAT = {
   sa_expiring: ['7 دن میں ختم ہونے والی', 'Expiring within 7 days'], sa_none: ['کوئی نہیں', 'None'], sa_days_left: ['دن باقی', 'days left'], sa_days_ago: ['دن پہلے ختم', 'days ago'],
   sa_rev6: ['پچھلے 6 ماہ کی وصولی', 'Collections, last 6 months'], sa_recent: ['حالیہ سرگرمی', 'Recent activity'],
   sa_search_shop: ['دکان، مالک، شہر یا نمبر', 'Shop, owner, city or number'], sa_add_shop: ['نئی دکان', 'New shop'], sa_no_shops: ['کوئی دکان نہیں ملی', 'No shops found'],
+  sa_owner_history: ['ملکیت کی ہسٹری', 'Ownership history'], sa_owner_baseline: ['ابتدائی ریکارڈ', 'Initial record'], sa_owner_added: ['نیا مالک شامل', 'Owner added'], sa_owner_removed: ['مالک ہٹایا گیا', 'Owner removed'], sa_owner_replaced: ['مالک تبدیل کیا گیا', 'Owner changed'], sa_owner_history_empty: ['ابھی کوئی ہسٹری موجود نہیں', 'No ownership history yet'], sa_owner_history_error: ['ملکیت کی ہسٹری لوڈ نہیں ہو سکی', 'Could not load ownership history'], sa_owner_old: ['پرانا مالک', 'Previous owner'], sa_owner_new: ['نیا مالک', 'New owner'], sa_owner_actor: ['کارروائی کرنے والا', 'Action by'], sa_owner_source: ['ذریعہ', 'Source'],
   sa_edit_shop: ['دکان میں ترمیم', 'Edit shop'], sa_owner: ['مالک کا نام', 'Owner name'], sa_city: ['شہر', 'City'], sa_plan: ['پلان', 'Plan'],
   sa_start_trial: ['{n} دن کا مفت ٹرائل شروع کریں', 'Start a {n}-day free trial'],
   sa_users_n: ['صارفین', 'Users'], sa_bills30: ['بل (30 دن)', 'Bills (30d)'], sa_sales30: ['فروخت (30 دن)', 'Sales (30d)'],
@@ -409,12 +410,39 @@ async function saShopDetail(id) {
       <button class="btn ${s.suspended ? 'secondary' : 'danger'} grow" data-sa="toggle|${id}">${s.suspended ? t('sa_activate') : t('sa_suspend')}</button>
       <button class="btn secondary grow" data-sa="archive|${id}">${s.archived ? t('sa_restore') : t('sa_archive')}</button>
       ${wa ? `<a class="btn secondary lnk" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}">${ic('chat', 18)}</a>` : ''}<button class="btn secondary" data-sa="shoppush|${id}" aria-label="${t('sa_push_btn')}" title="${t('sa_push_btn')}">${ic('bell', 18)}</button></div>
+    <button class="btn secondary block u-mt-8" data-sa="ownerhistory|${id}">${ic('history',16)} ${t('sa_owner_history')}</button>
     <div class="row u-mt-10"><div class="sa-sec grow">${t('sa_t_users')}</div><button class="btn secondary sm" data-sa="useradd|${id}">${ic('plus', 14)} ${t('sa_add_user')}</button></div>
     <button class="btn secondary block u-mt-8" data-sa="permissions|${id}">${ic('shield',16)} ${LANG === 'ur' ? 'ملازمین کی اجازتیں (Permissions)' : 'Manage staff permissions'}</button>
     ${us.map(u => { const mail = SA_LIVE() ? (SA_RECOVERY_EMAILS && u.user_id ? (SA_RECOVERY_EMAILS[u.user_id] || '') : '') : ''; const mailText = mail || (SA_LIVE() ? (LANG === 'ur' ? 'ریکوری ای میل موجود نہیں' : 'Recovery email not set') : ''); return `<div class="lrow u-cur-pointer" data-sa="useredit|${u.id}"><span class="lic">${ic('user', 16)}</span><div class="grow"><b>${esc(u.name)}</b><div class="muted u-ta-start" dir="ltr">${esc(u.phone)}</div>${SA_LIVE() ? `<div class="muted u-ta-start" dir="ltr">${esc(mailText)}</div>` : ''}</div><span class="bal ${u.active ? 'adv' : 'zero'}">${t(u.role)}</span><button class="btn secondary sm u-mis-6" type="button" data-sa="resetpw|${u.id}" aria-label="${t('sa_reset_pw')}">${ic('key', 16)}</button></div>`; }).join('')}
     <div class="sa-sec u-mt-10">${t('sa_pay_tab')}</div>
     ${pay.map(saPayRow).join('') || `<div class="muted">${t('sa_no_payments')}</div>`}
     <div class="u-mt-12"><button class="btn secondary block" data-close>${t('close')}</button></div>`);
+}
+async function saOwnerHistory(shopId) {
+  const shop = SAD.shops.find(x => x.id === shopId);
+  if (!shop || !SA_LIVE()) return toast(LANG === 'ur' ? 'یہ آپشن صرف لائیو سپر ایڈمن میں دستیاب ہے' : 'Available in live Super Admin only', 4000);
+  openModal(`<h2>${t('sa_owner_history')}</h2><div class="muted u-mb-10">${esc(shop.name)}</div><div id="sa-owner-history-list"><div class="muted">…</div></div><button class="btn secondary block u-mt-12" data-close>${t('close')}</button>`);
+  try {
+    const { data, error } = await getSb().rpc('get_shop_owner_history', { p_shop: shopId });
+    if (error) throw error;
+    const box = $('sa-owner-history-list'); if (!box) return;
+    const rows = data || [];
+    const userName = id => {
+      if (!id) return '—';
+      const u = SAD.users.find(x => x.user_id === id);
+      return u ? `${u.name} · ${u.phone || ''}` : String(id).slice(0, 8) + '…';
+    };
+    const eventName = k => t(({baseline:'sa_owner_baseline',owner_added:'sa_owner_added',owner_removed:'sa_owner_removed',owner_replaced:'sa_owner_replaced'})[k] || 'sa_owner_history');
+    box.innerHTML = rows.map(h => `<div class="card u-mb-8"><div class="row"><b class="grow">${esc(eventName(h.event_type))}</b><span class="muted u-fs-12">${esc(fmtDate(h.created_at))}</span></div>
+      ${h.old_owner_user_id ? `<div class="muted">${t('sa_owner_old')}: <b>${esc(userName(h.old_owner_user_id))}</b></div>` : ''}
+      ${h.new_owner_user_id ? `<div class="muted">${t('sa_owner_new')}: <b>${esc(userName(h.new_owner_user_id))}</b></div>` : ''}
+      <div class="muted">${t('sa_owner_actor')}: ${esc(userName(h.actor_user_id))}</div>
+      <div class="muted">${t('sa_owner_source')}: ${esc(h.source || '—')}</div>
+      ${h.note ? `<div class="muted">${esc(h.note)}</div>` : ''}</div>`).join('') || `<div class="muted u-p-12">${t('sa_owner_history_empty')}</div>`;
+  } catch (e) {
+    const box = $('sa-owner-history-list');
+    if (box) box.innerHTML = `<div class="warn">${t('sa_owner_history_error')}: ${esc(e.message || '')}</div>`;
+  }
 }
 function saShopForm(id) {
   const d = SAD, s = id ? d.shops.find(x => x.id === id) : { plan_id: d.settings.default_plan };
@@ -788,6 +816,7 @@ const SA_ACT = {
     s.archived = !s.archived; saLog(s.archived ? 'shop_archive' : 'shop_restore', s.name); saSave(); closeModal(); toast(t('saved')); saRender();
   },
 
+  ownerhistory: id => saOwnerHistory(id),
   permissions: id => saShopPermissions(id),
   permpreset: (sid, preset) => saApplyPermissionPreset(sid,preset),
   permrole: (sid, role, key, value) => saSetPermission(sid,'role',role,key,value),
