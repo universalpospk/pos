@@ -562,7 +562,6 @@ function saUsersList() {
     saFn({ action: 'list_phone_status' }).then(r => {
       const map = {};
       const phoneKey = p => String(p || '').replace(/\\D/g, '').replace(/^0092/, '0').replace(/^92/, '0');
-    const phoneStatus = SA_LIVE() && SA_PHONE_STATUS ? (SA_PHONE_STATUS['id:' + u.user_id] || SA_PHONE_STATUS['phone:' + phoneKey(u.phone)]) : null;
       (r.verified || []).forEach(x => {
         const status = { verified: true, phone: x.phone };
         if (x.user_id) map['id:' + x.user_id] = status;
@@ -589,6 +588,7 @@ function saUsersList() {
     const mailLabel = LANG === 'ur' ? 'ریکوری ای میل' : 'Recovery email';
     const mailValue = mail || (SA_LIVE() && SA_RECOVERY_EMAILS !== null ? (LANG === 'ur' ? 'موجود نہیں' : 'Not set') : (LANG === 'ur' ? 'لوڈ ہو رہی ہے…' : 'Loading…'));
     const phoneKey = p => String(p || '').replace(/\\D/g, '').replace(/^0092/, '0').replace(/^92/, '0');
+    const phoneStatus = SA_LIVE() && SA_PHONE_STATUS ? (SA_PHONE_STATUS['id:' + u.user_id] || SA_PHONE_STATUS['phone:' + phoneKey(u.phone)]) : null;
     return `<div class="card custcard" data-sa="useredit|${u.id}"><div class="avatar sm">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : ic('user', 20)}</div>
     <div class="grow"><b>${esc(u.name)}</b><div class="muted">${esc(saShopName(u.shop_id))}</div><div class="muted u-ta-start" dir="ltr">${esc(u.phone)} ${SA_LIVE() ? `<span class="sa-phone-status ${phoneStatus && phoneStatus.verified ? 'verified' : phoneStatus ? 'pending' : 'not-required'}" title="${phoneStatus && phoneStatus.verified ? 'Phone verified' : phoneStatus ? 'Verification pending' : 'Verification not required'}" style="display:inline-flex;vertical-align:middle;margin-inline-start:5px;font-weight:800;color:${phoneStatus && phoneStatus.verified ? '#16a34a' : phoneStatus ? '#d97706' : '#64748b'}">${phoneStatus && phoneStatus.verified ? '✓' : phoneStatus ? '⏳' : '—'}</span>` : ''} </div><div class="sa-user-email"><span>${mailLabel}:</span><b dir="ltr" lang="en">${esc(mailValue)}</b></div></div>
     <span class="bal ${u.active ? 'adv' : 'zero'}">${t(u.role)}</span><button class="btn secondary sm u-mis-6" type="button" data-sa="resetpw|${u.id}" aria-label="${t('sa_reset_pw')}">${ic('key', 16)}</button></div>`;
