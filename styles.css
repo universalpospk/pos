@@ -757,3 +757,28 @@ html[lang="ur"] .rc *:not(.cd) { letter-spacing: 0 !important; }
 #sa button:focus-visible,#modal button:focus-visible { outline:3px solid rgba(21,150,83,.28); outline-offset:2px; }
 @media(min-width:700px){ #sa #sa-main { width:min(100%,900px); margin:0 auto; padding-left:22px; padding-right:22px; } #sa > header.top .hrow { width:min(100%,900px); margin:0 auto; } #sa nav.bottom { justify-content:center; } #sa nav.bottom button { min-width:105px; } }
 @media(max-width:380px){ #sa #sa-main { padding-left:10px; padding-right:10px; } #sa nav.bottom button { font-size:10px; } #modal:has(.sa-sec) .sheet { padding-left:12px; padding-right:12px; } }
+
+
+/* Super Admin staff permissions: compact, bilingual, touch-friendly controls */
+#modal:has(.sa-perm-head) .sheet { text-align:start; }
+.sa-perm-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:8px; }
+.sa-perm-head h2 { margin:0 0 3px !important; }
+.sa-perm-note { padding:10px 12px; margin:8px 0 12px; border:1px solid var(--g200); border-radius:12px; background:var(--g50); color:var(--g900); font-size:12px; line-height:1.65; }
+.sa-perm-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:10px 0 16px; }
+.sa-perm-presets .btn { min-width:0; min-height:44px; padding:7px 5px; white-space:normal; font-size:12px; }
+.sa-perm-summary { color:var(--muted); font-size:12px; margin:0 2px 8px; }
+.sa-perm-summary b { color:var(--g900); font-variant-numeric:tabular-nums; }
+#modal:has(.sa-perm-head) .sa-perm-row { min-height:58px; margin:0; padding:9px 2px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; box-shadow:none; }
+#modal:has(.sa-perm-head) .sa-perm-row .grow { padding-inline-end:8px; }
+.sa-perm-toggle { min-width:78px; min-height:38px; border:1px solid transparent !important; border-radius:999px !important; font-size:12px; font-weight:800; }
+.sa-perm-toggle.is-on { background:#e5f5eb !important; color:#116b38 !important; border-color:#b9e2c7 !important; }
+.sa-perm-toggle.is-off { background:#f0f1f3 !important; color:#5f6670 !important; border-color:#dfe2e6 !important; }
+.sa-perm-toggle.is-default { background:#fff8e7 !important; color:#805b12 !important; border-color:#ead9a9 !important; }
+.sa-perm-empty { padding:12px; background:var(--bg); border-radius:12px; line-height:1.6; }
+.sa-perm-history { padding:9px 2px; border-bottom:1px solid var(--line); font-size:12px; line-height:1.6; }
+.sa-perm-history small { display:block; color:var(--muted); font-size:10px; }
+@media(max-width:380px) {
+  .sa-perm-presets { gap:5px; }
+  .sa-perm-presets .btn { font-size:11px; }
+  .sa-perm-toggle { min-width:68px; }
+}
