@@ -782,3 +782,10 @@ html[lang="ur"] .rc *:not(.cd) { letter-spacing: 0 !important; }
   .sa-perm-presets .btn { font-size:11px; }
   .sa-perm-toggle { min-width:68px; }
 }
+
+
+/* Always show the complete Super Admin user recovery email on narrow screens */
+#sa .sa-user-email { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; min-width:0; margin-top:4px; color:var(--muted); font-size:12px; line-height:1.5; }
+#sa .sa-user-email b { display:block; width:100%; max-width:100%; min-width:0; color:var(--text); font-weight:600; direction:ltr; text-align:left; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; word-break:break-word; unicode-bidi:plaintext; user-select:text; -webkit-user-select:text; }
+#sa .custcard { align-items:flex-start; }
+#sa .custcard .grow { min-width:0; flex:1 1 0; overflow:visible; }
