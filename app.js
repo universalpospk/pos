@@ -244,7 +244,7 @@ async function doLogin(e) {
     // Membership is decided by the SERVER (RLS), never by the client.
     let isAdm = false;
     try { isAdm = (await sb.rpc('is_platform_admin')).data === true; } catch (x) {}
-    const { data: all, error: e2 } = await sb.from('shop_members').select('shop_id, role, active, name, shops(name, suspended, archived, expires_at, approval)').eq('user_id', user.id);
+    const { data: all, error: e2 } = await sb.from('shop_members').select('shop_id, role, active, name, shops!shop_members_shop_id_fkey(name, suspended, archived, expires_at, approval)').eq('user_id', user.id);
     if (e2) throw new Error(e2.message);
     if (isAdm && (!all || !all.length)) return enterAdminOnly();
     if (!all || !all.length) throw new Error(t('no_shop'));
