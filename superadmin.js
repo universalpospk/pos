@@ -821,7 +821,7 @@ const SA_ACT = {
     try {
       const r = await saFn({ action: 'issue_phone_activation', user_id: u.user_id, phone: u.phone });
       if (!r.code) throw new Error('code_not_returned');
-      openModal(`<h2>${LANG === 'ur' ? 'فون تصدیقی کوڈ' : 'Phone activation code'}</h2><p>${LANG === 'ur' ? 'یہ کوڈ صرف اسی صارف کو دیں۔ 24 گھنٹے بعد ختم اور ایک بار استعمال ہوگا۔' : 'Give this code only to the verified user. It expires in 24 hours and works once.'}</p><div dir="ltr" style="font-size:30px;text-align:center;font-weight:800;letter-spacing:5px;padding:18px">${esc(r.code)}</div><button class="btn block" type="button" onclick="GenUI.copy('${esc(r.code)}')">${LANG === 'ur' ? 'کوڈ کاپی کریں' : 'Copy code'}</button><button class="btn secondary block u-mt-8" type="button" data-close>${t('close')}</button>`);
+      openModal(`<h2>${LANG === 'ur' ? 'فون تصدیقی کوڈ' : 'Phone activation code'}</h2><p>${LANG === 'ur' ? 'یہ کوڈ صرف اسی صارف کو دیں۔ 24 گھنٹے بعد ختم اور ایک بار استعمال ہوگا۔' : 'Give this code only to the verified user. It expires in 24 hours and works once.'}</p><div dir="ltr" style="font-size:30px;text-align:center;font-weight:800;letter-spacing:5px;padding:18px">${esc(r.code)}</div><button class="btn secondary block u-mt-8" type="button" data-close>${t('close')}</button>`);
     } catch(e) { toast(e.message || t('err_generic'), 5000); }
   },
 
