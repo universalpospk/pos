@@ -721,3 +721,39 @@ html[lang="ur"] .rc *:not(.cd) { letter-spacing: 0 !important; }
   .cat-filter { grid-template-columns: 1.3fr 1fr; }
   .cat-item { min-height: 64px; }
 }
+
+
+/* ───── Super Admin: professional management UI ───── */
+#sa { background:var(--bg); color:var(--text); }
+#sa > header.top { position:relative; z-index:3; padding:14px 16px; border-radius:0 0 18px 18px; background:linear-gradient(125deg,#123d2a,#0f7b3f 68%,#159653); color:#fff; box-shadow:0 5px 18px rgba(8,55,29,.18); }
+#sa > header.top .avatar { width:44px; height:44px; border-radius:14px; background:rgba(255,255,255,.16); color:#fff; display:grid; place-items:center; }
+#sa > header.top .hello,#sa > header.top .shop { color:#fff; }
+#sa > header.top .shop { opacity:.82; }
+#sa > header.top .langbtn { min-height:38px; padding:0 11px; border:1px solid rgba(255,255,255,.28); border-radius:11px; background:rgba(255,255,255,.12); color:#fff; font-weight:800; }
+#sa #sa-main { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:16px 14px calc(94px + env(safe-area-inset-bottom,0px)); }
+#sa #sa-main > .card { border:1px solid var(--line); border-radius:17px; box-shadow:0 3px 14px rgba(28,37,65,.055); }
+#sa .sa-sec { display:flex; align-items:center; gap:8px; margin:16px 0 9px; padding:0 2px 7px; border-bottom:1px solid var(--line); font-size:14px; letter-spacing:.1px; }
+#sa .lrow { gap:10px; min-height:54px; padding:10px 11px; margin:6px 0; border:1px solid var(--line); border-radius:13px; background:var(--card); box-shadow:0 1px 3px rgba(20,50,30,.035); }
+#sa .lrow .grow { min-width:0; }
+#sa .lrow b { line-height:1.45; }
+#sa .btn { min-height:40px; border-radius:11px; font-weight:750; letter-spacing:0; box-shadow:0 1px 2px rgba(20,50,30,.06); transition:transform .12s ease,box-shadow .12s ease,filter .12s ease; }
+#sa .btn:active,#sa .bottom button:active { transform:scale(.98); }
+#sa .btn.secondary { border:1px solid var(--g200); background:var(--g50); color:var(--g900); }
+#sa .btn.danger { border:1px solid #f1c5c1; background:#fff3f1; color:#a52d24; }
+#sa .btn.block { width:100%; }
+#sa .sa-chip { min-height:40px; border-radius:12px; font-size:12px; }
+#sa .sa-chip.on { box-shadow:0 3px 8px rgba(15,123,63,.18); }
+#sa nav.bottom { z-index:5; min-height:66px; padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line); background:rgba(255,255,255,.97); box-shadow:0 -5px 18px rgba(28,37,65,.07); backdrop-filter:blur(12px); }
+#sa nav.bottom button { min-width:0; min-height:52px; border:0; border-radius:12px; background:transparent; color:var(--muted); font-size:11px; font-weight:750; gap:3px; }
+#sa nav.bottom button.active { color:var(--g900); background:var(--g50); }
+#sa nav.bottom button.active .ico { color:var(--g700); }
+#modal:has(.sa-sec) { align-items:center; padding:14px; }
+#modal:has(.sa-sec) .sheet { max-width:620px; max-height:min(90dvh,820px); border-radius:20px; padding:20px 16px calc(18px + env(safe-area-inset-bottom,0px)); border:1px solid rgba(15,123,63,.12); box-shadow:0 18px 55px rgba(10,35,20,.22); }
+#modal:has(.sa-sec) .sheet h2 { font-size:20px; line-height:1.4; margin-bottom:8px; }
+#modal:has(.sa-sec) .sheet > .row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+#modal:has(.sa-sec) .sheet > .row .btn { min-width:0; min-height:42px; padding:7px 5px; font-size:11px; white-space:normal; }
+#modal:has(.sa-sec) .sheet .lrow { align-items:center; }
+#modal:has(.sa-sec) .sheet .lrow .btn { min-width:76px; }
+#sa button:focus-visible,#modal button:focus-visible { outline:3px solid rgba(21,150,83,.28); outline-offset:2px; }
+@media(min-width:700px){ #sa #sa-main { width:min(100%,900px); margin:0 auto; padding-left:22px; padding-right:22px; } #sa > header.top .hrow { width:min(100%,900px); margin:0 auto; } #sa nav.bottom { justify-content:center; } #sa nav.bottom button { min-width:105px; } }
+@media(max-width:380px){ #sa #sa-main { padding-left:10px; padding-right:10px; } #sa nav.bottom button { font-size:10px; } #modal:has(.sa-sec) .sheet { padding-left:12px; padding-right:12px; } }
