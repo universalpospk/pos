@@ -562,6 +562,7 @@ function saUsersList() {
     saFn({ action: 'list_phone_status' }).then(r => {
       const map = {};
       const phoneKey = p => String(p || '').replace(/\\D/g, '').replace(/^0092/, '0').replace(/^92/, '0');
+    const phoneStatus = SA_LIVE() && SA_PHONE_STATUS ? (SA_PHONE_STATUS['id:' + u.user_id] || SA_PHONE_STATUS['phone:' + phoneKey(u.phone)]) : null;
       (r.verified || []).forEach(x => {
         const status = { verified: true, phone: x.phone };
         if (x.user_id) map['id:' + x.user_id] = status;
