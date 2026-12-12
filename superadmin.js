@@ -641,13 +641,15 @@ function saAnnForm() {
 }
 
 const SA_PERMISSION_ITEMS = [
-  ['billing.create','Create bills'],['billing.discount','Apply discounts'],['billing.change_price','Change selling price'],
-  ['billing.void','Void bills'],['billing.refund','Process refunds'],['products.view','View products'],
-  ['products.manage','Manage products'],['stock.view','View stock'],['stock.adjust','Adjust stock'],
-  ['purchases.view','View purchases'],['purchases.manage','Manage purchases'],['customers.manage','Manage customers'],
-  ['suppliers.manage','Manage suppliers'],['expenses.manage','Manage expenses'],['reports.view','View reports'],
-  ['reports.staff_performance','View staff performance'],['settings.manage','Manage shop settings'],['staff.manage','Manage staff']
+  ['billing.create','Create bills','بل بنائیں'],['billing.discount','Apply discounts','ڈسکاؤنٹ دیں'],['billing.change_price','Change selling price','فروخت کی قیمت تبدیل کریں'],
+  ['billing.void','Void bills','بل منسوخ کریں'],['billing.refund','Process refunds','رقم واپس کریں'],['products.view','View products','پروڈکٹس دیکھیں'],
+  ['products.manage','Manage products','پروڈکٹس کا انتظام'],['stock.view','View stock','اسٹاک دیکھیں'],['stock.adjust','Adjust stock','اسٹاک میں تبدیلی'],
+  ['purchases.view','View purchases','خریداری دیکھیں'],['purchases.manage','Manage purchases','خریداری کا انتظام'],['customers.manage','Manage customers','کسٹمرز کا انتظام'],
+  ['suppliers.manage','Manage suppliers','سپلائرز کا انتظام'],['expenses.manage','Manage expenses','اخراجات کا انتظام'],['reports.view','View reports','رپورٹس دیکھیں'],
+  ['reports.staff_performance','View staff performance','عملے کی کارکردگی دیکھیں'],['settings.manage','Manage shop settings','دکان کی سیٹنگز'],['staff.manage','Manage staff','عملے کا انتظام']
 ];
+const saPermLabel = item => LANG === 'ur' ? item[2] : item[1];
+const saPermRoleLabel = role => LANG === 'ur' ? (role === 'manager' ? 'منیجر' : 'کیشئر') : (role === 'manager' ? 'Manager' : 'Cashier');
 function saPermissionDefault(role,key) {
   if (role === 'manager') return !['settings.manage','staff.manage'].includes(key);
   return ['billing.create','products.view','stock.view','customers.manage'].includes(key);
@@ -664,31 +666,50 @@ async function saShopPermissions(shopId) {
   } catch (e) { return toast(e.message || t('err_generic'), 5000); }
   const roleRows = result.roles || [], memberRows = result.members || [], auditRows = result.audit || [];
   const users = SAD.users.filter(u => u.shop_id === shopId && u.active && u.role !== 'owner' && u.user_id);
-  const roleHtml = role => SA_PERMISSION_ITEMS.map(([key,label]) => {
-    const row = roleRows.find(x => x.role === role && x.permission_key === key);
-    const enabled = row ? row.enabled : saPermissionDefault(role,key);
-    return `<div class="lrow"><div class="grow"><b>${esc(label)}</b><div class="muted">${esc(key)}</div></div><button class="btn sm ${enabled ? 'secondary' : 'danger'}" data-sa="permrole|${shopId}|${role}|${key}|${enabled ? '0' : '1'}">${enabled ? 'ON' : 'OFF'}</button></div>`;
-  }).join('');
+  const roleHtml = role => {
+    const rows = SA_PERMISSION_ITEMS.map(item => {
+      const [key] = item, row = roleRows.find(x => x.role === role && x.permission_key === key);
+      const enabled = row ? row.enabled : saPermissionDefault(role,key);
+      return `<div class="lrow sa-perm-row"><div class="grow"><b>${esc(saPermLabel(item))}</b></div><button class="btn sm sa-perm-toggle ${enabled ? 'is-on' : 'is-off'}" type="button" aria-pressed="${enabled ? 'true' : 'false'}" data-sa="permrole|${shopId}|${role}|${key}|${enabled ? '0' : '1'}">${enabled ? (LANG === 'ur' ? 'فعال' : 'ON') : (LANG === 'ur' ? 'بند' : 'OFF')}</button></div>`;
+    }).join('');
+    const count = SA_PERMISSION_ITEMS.filter(([key]) => {
+      const row = roleRows.find(x => x.role === role && x.permission_key === key);
+      return row ? row.enabled : saPermissionDefault(role,key);
+    }).length;
+    return `<div class="sa-perm-summary">${LANG === 'ur' ? 'فعال اجازتیں' : 'Enabled permissions'}: <b>${count}/${SA_PERMISSION_ITEMS.length}</b></div>${rows}`;
+  };
   const memberHtml = users.map(u => {
     const overrides = memberRows.filter(x => x.user_id === u.user_id);
-    return `<div class="sa-sec u-mt-10">${esc(u.name)} · ${esc(u.role)}</div>` + SA_PERMISSION_ITEMS.map(([key,label]) => {
-      const row = overrides.find(x => x.permission_key === key);
+    return `<div class="sa-sec u-mt-10">${esc(u.name)} · ${esc(saPermRoleLabel(u.role))}</div>` + SA_PERMISSION_ITEMS.map(item => {
+      const [key] = item, row = overrides.find(x => x.permission_key === key);
       const state = row ? (row.enabled ? 'allow' : 'deny') : 'default';
-      const text = state === 'allow' ? 'ALLOW' : state === 'deny' ? 'DENY' : 'ROLE DEFAULT';
-      return `<div class="lrow"><div class="grow"><b>${esc(label)}</b><div class="muted">${esc(key)}</div></div><button class="btn sm secondary" data-sa="permmember|${shopId}|${u.user_id}|${key}|${state === 'allow' ? 'deny' : state === 'deny' ? 'default' : 'allow'}">${text}</button></div>`;
+      const text = state === 'allow' ? (LANG === 'ur' ? 'اجازت' : 'ALLOW') : state === 'deny' ? (LANG === 'ur' ? 'منع' : 'DENY') : (LANG === 'ur' ? 'رول کے مطابق' : 'ROLE DEFAULT');
+      const next = state === 'allow' ? 'deny' : state === 'deny' ? 'default' : 'allow';
+      return `<div class="lrow sa-perm-row"><div class="grow"><b>${esc(saPermLabel(item))}</b></div><button class="btn sm sa-perm-toggle ${state === 'allow' ? 'is-on' : state === 'deny' ? 'is-off' : 'is-default'}" type="button" data-sa="permmember|${shopId}|${u.user_id}|${key}|${next}">${text}</button></div>`;
     }).join('');
-  }).join('') || `<div class="muted">${LANG === 'ur' ? 'انفرادی اجازت کے لیے فعال Manager/Cashier صارف موجود نہیں۔' : 'No active non-owner staff accounts found.'}</div>`;
-  const auditHtml = auditRows.slice(0,12).map(a => `<div class="muted u-mb-6">${esc(a.target_type === 'role' ? a.target_role : (users.find(u => u.user_id === a.target_user_id)?.name || 'Staff'))} · ${esc(a.permission_key)}: ${a.new_enabled ? 'ON' : 'OFF'} · ${esc(new Date(a.changed_at).toLocaleString())}</div>`).join('');
-  openModal(`<h2>${LANG === 'ur' ? 'ملازمین کی اجازتیں' : 'Staff permissions'}</h2>
-    <div class="muted u-mb-8">${esc(shop.name)} · Owner permissions remain protected.</div>
-    <div class="row u-mb-8"><button class="btn secondary sm grow" data-sa="permpreset|${shopId}|small">Small shop</button><button class="btn secondary sm grow" data-sa="permpreset|${shopId}|medium">Medium shop</button><button class="btn secondary sm grow" data-sa="permpreset|${shopId}|large">Large shop</button></div>
-    <div class="sa-sec">Manager permissions</div>${roleHtml('manager')}
-    <div class="sa-sec u-mt-10">Cashier permissions</div>${roleHtml('cashier')}
-    <div class="sa-sec u-mt-10">Individual staff overrides</div>${memberHtml}
-    <div class="sa-sec u-mt-10">Recent permission history</div>${auditHtml || '<div class="muted">No changes yet.</div>'}
+  }).join('') || `<div class="muted sa-perm-empty">${LANG === 'ur' ? 'انفرادی اجازت کے لیے کوئی فعال منیجر یا کیشئر موجود نہیں۔' : 'No active Manager or Cashier accounts found for individual overrides.'}</div>`;
+  const auditHtml = auditRows.slice(0,12).map(a => {
+    const item = SA_PERMISSION_ITEMS.find(x => x[0] === a.permission_key);
+    const target = a.target_type === 'role' ? saPermRoleLabel(a.target_role) : (users.find(u => u.user_id === a.target_user_id)?.name || (LANG === 'ur' ? 'عملہ' : 'Staff'));
+    const status = a.new_enabled ? (LANG === 'ur' ? 'فعال' : 'ON') : (LANG === 'ur' ? 'بند' : 'OFF');
+    return `<div class="sa-perm-history">${esc(target)} · ${esc(item ? saPermLabel(item) : a.permission_key)}: <b>${status}</b><small>${esc(new Date(a.changed_at).toLocaleString(LANG === 'ur' ? 'ur-PK' : 'en'))}</small></div>`;
+  }).join('');
+  const presetNames = LANG === 'ur' ? ['چھوٹی دکان','درمیانی دکان','بڑی دکان'] : ['Small shop','Medium shop','Large shop'];
+  openModal(`<div class="sa-perm-head"><div><h2>${LANG === 'ur' ? 'ملازمین کی اجازتیں' : 'Staff permissions'}</h2><div class="muted">${esc(shop.name)}</div></div></div>
+    <div class="sa-perm-note">${LANG === 'ur' ? 'مالک کے اختیارات محفوظ ہیں۔ تبدیلی کرتے ہی اجازت محفوظ ہو جائے گی۔' : 'Owner permissions are protected. Each change is saved immediately.'}</div>
+    <div class="sa-perm-presets"><button class="btn secondary sm" data-sa="permpreset|${shopId}|small">${presetNames[0]}</button><button class="btn secondary sm" data-sa="permpreset|${shopId}|medium">${presetNames[1]}</button><button class="btn secondary sm" data-sa="permpreset|${shopId}|large">${presetNames[2]}</button></div>
+    <div class="sa-sec">${saPermRoleLabel('manager')} ${LANG === 'ur' ? 'کی اجازتیں' : 'permissions'}</div>${roleHtml('manager')}
+    <div class="sa-sec u-mt-10">${saPermRoleLabel('cashier')} ${LANG === 'ur' ? 'کی اجازتیں' : 'permissions'}</div>${roleHtml('cashier')}
+    <div class="sa-sec u-mt-10">${LANG === 'ur' ? 'انفرادی عملے کی اجازتیں' : 'Individual staff overrides'}</div>${memberHtml}
+    <div class="sa-sec u-mt-10">${LANG === 'ur' ? 'اجازتوں کی حالیہ تاریخ' : 'Recent permission history'}</div>${auditHtml || `<div class="muted">${LANG === 'ur' ? 'ابھی کوئی تبدیلی ریکارڈ نہیں ہوئی۔' : 'No changes yet.'}</div>`}
     <button class="btn secondary block u-mt-12" data-close>${t('close')}</button>`);
 }
 async function saApplyPermissionPreset(shopId, preset) {
+  const presetLabel = LANG === 'ur' ? ({small:'چھوٹی دکان',medium:'درمیانی دکان',large:'بڑی دکان'}[preset]) : ({small:'Small shop',medium:'Medium shop',large:'Large shop'}[preset]);
+  const confirmText = LANG === 'ur'
+    ? `کیا "${presetLabel}" کی اجازتیں لاگو کرنی ہیں؟ منیجر اور کیشئر کی موجودہ رول اجازتیں تبدیل ہو جائیں گی۔ انفرادی عملے کی مخصوص اجازتیں برقرار رہیں گی۔`
+    : `Apply the "${presetLabel}" preset? This will replace the current Manager and Cashier role permissions. Individual staff overrides will remain unchanged.`;
+  if (!await askConfirm(confirmText)) return;
   const cashier = new Set(['billing.create','products.view','stock.view','customers.manage']);
   if (preset !== 'small') ['billing.discount','purchases.view','reports.view'].forEach(k => cashier.add(k));
   if (preset === 'large') ['billing.change_price','stock.adjust'].forEach(k => cashier.add(k));
