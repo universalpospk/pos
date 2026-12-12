@@ -241,6 +241,12 @@ async function doLogin(e) {
       throw new Error(/invalid login credentials/i.test(m) ? t('login_failed') : t('login_failed') + ' (' + m + ')');
     }
     const user = data.user;
+    const { data: phoneAllowed, error: phoneGateError } = await sb.rpc('phone_login_allowed', { p_user_id: user.id });
+    if (phoneGateError) throw new Error('فون تصدیق کی جانچ نہیں ہو سکی۔ دوبارہ کوشش کریں۔');
+    if (phoneAllowed !== true) {
+      await sb.auth.signOut();
+      throw new Error('اس اکاؤنٹ کے موبائل نمبر کی تصدیق باقی ہے۔ سپر ایڈمن سے فون تصدیقی کوڈ حاصل کرکے "فون کی تصدیق" مکمل کریں۔');
+    }
     // Membership is decided by the SERVER (RLS), never by the client.
     let isAdm = false;
     try { isAdm = (await sb.rpc('is_platform_admin')).data === true; } catch (x) {}
