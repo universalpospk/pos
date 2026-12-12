@@ -72,7 +72,7 @@ const canAdjustStock = () => S.session && hasShopPermission('stock.adjust', ['ow
 const canManageShopSettings = () => S.session && hasShopPermission('settings.manage', S.session.role === 'owner');
 const canDiscount = () => S.session && hasShopPermission('billing.discount', S.session.role !== 'cashier' || !!S.cfg.cashier_discount);
 const canPrice = () => S.session && hasShopPermission('billing.change_price', S.session.role !== 'cashier' || !!S.cfg.cashier_price);
-const canViewProducts = () => S.session && hasShopPermission('products.view', true);
+const canViewProducts = () => S.session && (hasShopPermission('products.view', true) || hasShopPermission('stock.view', false) || hasShopPermission('stock.adjust', false));
 const canViewCustomers = () => S.session && hasShopPermission('customers.manage', true);
 const canViewReports = () => S.session && hasShopPermission('reports.view', ['owner', 'manager'].includes(S.session.role));
 const canManageExpenses = () => S.session && hasShopPermission('expenses.manage', ['owner', 'manager'].includes(S.session.role));
