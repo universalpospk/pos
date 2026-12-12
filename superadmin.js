@@ -601,7 +601,7 @@ function saUserForm(id, shopId) {
     ${id && SA_LIVE() && u.user_id ? `<button class="btn secondary block u-mt-8" type="button" data-sa="recoveryedit|${id}">✉ ${LANG === 'ur' ? 'ریکوری ای میل تبدیل کریں' : 'Manage recovery email'}</button><button class="btn danger block u-mt-8" type="button" data-sa="recoverydel|${id}">✕ ${LANG === 'ur' ? 'ریکوری ای میل حذف کریں' : 'Delete recovery email'}</button>` : ''}
     ${id ? `<button class="btn secondary block u-mt-8" type="button" data-sa="useract|${id}">${ic('list', 18)} ${t('sa_user_act')}</button>` : ''}
     ${id ? `<div class="row u-mt-8"><button class="btn secondary grow" type="button" data-sa="resetpw|${id}">${ic('key', 18)} ${t('sa_reset_pw')}</button><button class="btn danger" type="button" data-sa="userdel|${id}">${ic('trash', 18)}</button></div>` : ''}
-    ${id && SA_LIVE() && u.user_id ? '<div id="sa-dev"></div>' : ''}</form>`);
+    ${id && SA_LIVE() && u.user_id ? `<button class="btn secondary block u-mt-8" type="button" data-sa="issuephone|${id}">🔐 ${LANG === 'ur' ? 'فون تصدیقی کوڈ جاری کریں' : 'Issue phone verification code'}</button><div id="sa-dev"></div>` : ''}</form>`);
   if (id && SA_LIVE() && u.user_id) saLoadDevices(u);
   $('sa-form').onsubmit = ev => {
     ev.preventDefault();
@@ -815,6 +815,16 @@ const SA_ACT = {
   nudge: id => { const u = SAD.users.find(x => x.id === id); if (u) saNudge([u]); },
   nudgeall: () => saNudge(actInactive()),
   useract: id => saUserActivity(id),
+  issuephone: async id => {
+    const u = SAD.users.find(x => x.id === id); if (!u || !u.user_id || !SA_LIVE()) return;
+    if (!await askConfirm(LANG === 'ur' ? 'کیا آپ نے اس شخص کے فون نمبر کی کال یا بالمشافہ تصدیق کر لی ہے؟' : 'Have you verified this phone by call or in person?')) return;
+    try {
+      const r = await saFn({ action: 'issue_phone_activation', user_id: u.user_id, phone: u.phone });
+      if (!r.code) throw new Error('code_not_returned');
+      openModal(`<h2>${LANG === 'ur' ? 'فون تصدیقی کوڈ' : 'Phone activation code'}</h2><p>${LANG === 'ur' ? 'یہ کوڈ صرف اسی صارف کو دیں۔ 24 گھنٹے بعد ختم اور ایک بار استعمال ہوگا۔' : 'Give this code only to the verified user. It expires in 24 hours and works once.'}</p><div dir="ltr" style="font-size:30px;text-align:center;font-weight:800;letter-spacing:5px;padding:18px">${esc(r.code)}</div><button class="btn block" type="button" onclick="GenUI.copy('${esc(r.code)}')">${LANG === 'ur' ? 'کوڈ کاپی کریں' : 'Copy code'}</button><button class="btn secondary block u-mt-8" type="button" data-close>${t('close')}</button>`);
+    } catch(e) { toast(e.message || t('err_generic'), 5000); }
+  },
+
   tab: k => { SAS.tab = k; saRender(); },
   lang: async () => { await saveCfg('lang', LANG === 'ur' ? 'en' : 'ur'); setLang(S.cfg.lang); applyStaticText(); saRender(); },
   exit: () => exitSuperAdmin(),
