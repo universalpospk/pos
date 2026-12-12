@@ -311,6 +311,11 @@ async function syncCheckExpiry(sb, shop) {
   } catch (e) {}
 }
 // Plan features. The demo has everything; live shops get a feature only when their plan switches it on.
+const planAllows = key => {
+  if (window.POS_DEMO) return true;
+  const col = ({ customers: 'f_customers', purchases: 'f_purchases', expenses: 'f_expenses', reports: 'f_reports' })[key];
+  return !col || !S.session || S.session[col] !== false;
+};
 const planHasBarcode = () => !!window.POS_DEMO || !!(S.session && S.session.barcodes === true);
 function syncDaysLeft() {
   if (!S.session || !S.session.expires_at) return null;
