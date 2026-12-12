@@ -670,7 +670,8 @@ async function saShopPermissions(shopId) {
     const rows = SA_PERMISSION_ITEMS.map(item => {
       const [key] = item, row = roleRows.find(x => x.role === role && x.permission_key === key);
       const enabled = row ? row.enabled : saPermissionDefault(role,key);
-      return `<div class="lrow sa-perm-row"><div class="grow"><b>${esc(saPermLabel(item))}</b></div><button class="btn sm sa-perm-toggle ${enabled ? 'is-on' : 'is-off'}" type="button" aria-pressed="${enabled ? 'true' : 'false'}" data-sa="permrole|${shopId}|${role}|${key}|${enabled ? '0' : '1'}">${enabled ? (LANG === 'ur' ? 'فعال' : 'ON') : (LANG === 'ur' ? 'بند' : 'OFF')}</button></div>`;
+      const toggleStyle = enabled ? 'background:#d9f3e2!important;color:#126b38!important;border:1px solid #8fd2a5!important' : 'background:#fde2e2!important;color:#a32121!important;border:1px solid #efaaaa!important';
+      return `<div class="lrow sa-perm-row"><div class="grow"><b>${esc(saPermLabel(item))}</b></div><button class="btn sm sa-perm-toggle ${enabled ? 'is-on' : 'is-off'}" style="${toggleStyle}" type="button" aria-pressed="${enabled ? 'true' : 'false'}" data-sa="permrole|${shopId}|${role}|${key}|${enabled ? '0' : '1'}">${enabled ? (LANG === 'ur' ? 'فعال' : 'ON') : (LANG === 'ur' ? 'بند' : 'OFF')}</button></div>`;
     }).join('');
     const count = SA_PERMISSION_ITEMS.filter(([key]) => {
       const row = roleRows.find(x => x.role === role && x.permission_key === key);
@@ -685,7 +686,8 @@ async function saShopPermissions(shopId) {
       const state = row ? (row.enabled ? 'allow' : 'deny') : 'default';
       const text = state === 'allow' ? (LANG === 'ur' ? 'اجازت' : 'ALLOW') : state === 'deny' ? (LANG === 'ur' ? 'منع' : 'DENY') : (LANG === 'ur' ? 'رول کے مطابق' : 'ROLE DEFAULT');
       const next = state === 'allow' ? 'deny' : state === 'deny' ? 'default' : 'allow';
-      return `<div class="lrow sa-perm-row"><div class="grow"><b>${esc(saPermLabel(item))}</b></div><button class="btn sm sa-perm-toggle ${state === 'allow' ? 'is-on' : state === 'deny' ? 'is-off' : 'is-default'}" type="button" data-sa="permmember|${shopId}|${u.user_id}|${key}|${next}">${text}</button></div>`;
+      const memberStyle = state === 'allow' ? 'background:#d9f3e2!important;color:#126b38!important;border:1px solid #8fd2a5!important' : state === 'deny' ? 'background:#fde2e2!important;color:#a32121!important;border:1px solid #efaaaa!important' : 'background:#fff3cf!important;color:#805b12!important;border:1px solid #e5cf83!important';
+      return `<div class="lrow sa-perm-row"><div class="grow"><b>${esc(saPermLabel(item))}</b></div><button class="btn sm sa-perm-toggle ${state === 'allow' ? 'is-on' : state === 'deny' ? 'is-off' : 'is-default'}" style="${memberStyle}" type="button" data-sa="permmember|${shopId}|${u.user_id}|${key}|${next}">${text}</button></div>`;
     }).join('');
   }).join('') || `<div class="muted sa-perm-empty">${LANG === 'ur' ? 'انفرادی اجازت کے لیے کوئی فعال منیجر یا کیشئر موجود نہیں۔' : 'No active Manager or Cashier accounts found for individual overrides.'}</div>`;
   const auditHtml = auditRows.slice(0,12).map(a => {
@@ -695,9 +697,16 @@ async function saShopPermissions(shopId) {
     return `<div class="sa-perm-history">${esc(target)} · ${esc(item ? saPermLabel(item) : a.permission_key)}: <b>${status}</b><small>${esc(new Date(a.changed_at).toLocaleString(LANG === 'ur' ? 'ur-PK' : 'en'))}</small></div>`;
   }).join('');
   const presetNames = LANG === 'ur' ? ['چھوٹی دکان','درمیانی دکان','بڑی دکان'] : ['Small shop','Medium shop','Large shop'];
+  const cashierEnabled = new Set(SA_PERMISSION_ITEMS.filter(([key]) => { const row = roleRows.find(x => x.role === 'cashier' && x.permission_key === key); return row ? row.enabled : saPermissionDefault('cashier', key); }).map(([key]) => key));
+  const sameSet = expected => expected.size === cashierEnabled.size && [...expected].every(key => cashierEnabled.has(key));
+  const smallSet = new Set(['billing.create','products.view','stock.view','customers.manage']);
+  const mediumSet = new Set([...smallSet,'billing.discount','purchases.view','reports.view']);
+  const largeSet = new Set([...mediumSet,'billing.change_price','stock.adjust']);
+  const activePreset = sameSet(smallSet) ? 'small' : sameSet(mediumSet) ? 'medium' : sameSet(largeSet) ? 'large' : '';
+  const presetButton = (key,index) => `<button class="btn sm sa-preset-btn ${activePreset === key ? 'is-selected' : ''}" style="${activePreset === key ? 'background:#176b3a!important;color:#fff!important;border:1px solid #176b3a!important' : 'background:#edf0f5!important;color:#344054!important;border:1px solid #d7dce5!important'}" aria-pressed="${activePreset === key ? 'true' : 'false'}" data-sa="permpreset|${shopId}|${key}">${presetNames[index]}</button>`;
   openModal(`<div class="sa-perm-head"><div><h2>${LANG === 'ur' ? 'ملازمین کی اجازتیں' : 'Staff permissions'}</h2><div class="muted">${esc(shop.name)}</div></div></div>
     <div class="sa-perm-note">${LANG === 'ur' ? 'مالک کے اختیارات محفوظ ہیں۔ تبدیلی کرتے ہی اجازت محفوظ ہو جائے گی۔' : 'Owner permissions are protected. Each change is saved immediately.'}</div>
-    <div class="sa-perm-presets"><button class="btn secondary sm" data-sa="permpreset|${shopId}|small">${presetNames[0]}</button><button class="btn secondary sm" data-sa="permpreset|${shopId}|medium">${presetNames[1]}</button><button class="btn secondary sm" data-sa="permpreset|${shopId}|large">${presetNames[2]}</button></div>
+    <div class="sa-perm-presets">${presetButton('small',0)}${presetButton('medium',1)}${presetButton('large',2)}</div>
     <div class="sa-sec">${saPermRoleLabel('manager')} ${LANG === 'ur' ? 'کی اجازتیں' : 'permissions'}</div>${roleHtml('manager')}
     <div class="sa-sec u-mt-10">${saPermRoleLabel('cashier')} ${LANG === 'ur' ? 'کی اجازتیں' : 'permissions'}</div>${roleHtml('cashier')}
     <div class="sa-sec u-mt-10">${LANG === 'ur' ? 'انفرادی عملے کی اجازتیں' : 'Individual staff overrides'}</div>${memberHtml}
