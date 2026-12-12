@@ -83,7 +83,7 @@ async function openCustomerDetail(id) {
     <div id="ledger-box"></div>
     <div class="row u-mt-12">
       <button class="btn secondary grow" type="button" data-close>${t('close')}</button>
-      ${canManageCustomers() ? `<button class="btn danger" type="button" data-delcust="${id}" aria-label="${t('delete')}">${ic('trash', 18)}</button>` : ''}
+      ${canManageCustomers() && S.session.role !== 'cashier' ? `<button class="btn danger" type="button" data-delcust="${id}" aria-label="${t('delete')}">${ic('trash', 18)}</button>` : ''}
     </div>`);
   renderLedger();
 }
