@@ -255,7 +255,8 @@ async function doLogin(e) {
     if (isAdm && (!all || !all.length)) return enterAdminOnly();
     if (!all || !all.length) throw new Error(t('no_shop'));
     // blocked shops (suspended / archived / expired) and deactivated members can't log in; Super Admin is never blocked
-    const okShop = r => r.active !== false && r.shops && !r.shops.suspended && !r.shops.archived && (r.shops.approval || 'approved') === 'approved' && new Date(r.shops.expires_at).getTime() >= Date.now();
+    // Keep login available through the same 3-day grace window enforced by subState(); after that, login is blocked.
+    const okShop = r => { const end = new Date(r.shops && r.shops.expires_at).getTime(); return r.active !== false && r.shops && !r.shops.suspended && !r.shops.archived && (r.shops.approval || 'approved') === 'approved' && Number.isFinite(end) && Date.now() <= end + 3 * 86400000; };
     const rows = isAdm ? all : all.filter(okShop);
     if (!rows.length) {
       try { await sb.auth.signOut(); } catch (x) {}
