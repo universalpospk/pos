@@ -57,3 +57,4 @@ select to_regclass('public.activity_log');                            -- 20
 select pg_get_functiondef('public.save_shop_settings(uuid,jsonb)'::regprocedure) like '%business_type%';  -- 22
 ```
 | 29 | `29_owner_history_read_api.sql` | سپر ایڈمن کے لیے محفوظ Ownership History پڑھنے کا RPC |
+| 30 | `30_secure_owner_transfer.sql` | ملکیت کی تبدیلی صرف تصدیق شدہ Super Admin RPC سے؛ پرانے مالک کو Manager بنانا اور audit history محفوظ کرنا |
