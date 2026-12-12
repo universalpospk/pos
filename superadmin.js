@@ -386,15 +386,6 @@ function saShopsList() {
 }
 async function saShopDetail(id) {
   const d = SAD, s = d.shops.find(x => x.id === id); if (!s) return;
-  if (SA_LIVE() && SA_PHONE_STATUS === null && !SA_PHONE_STATUS_LOADING) {
-    SA_PHONE_STATUS_LOADING = true;
-    saFn({ action: 'list_phone_status' }).then(r => {
-      const map = {};
-      (r.verified || []).forEach(x => { map[x.user_id] = { verified: true, phone: x.phone }; });
-      (r.pending || []).forEach(x => { if (!map[x.user_id]) map[x.user_id] = { verified: false, phone: x.phone }; });
-      SA_PHONE_STATUS = map; saUsersList();
-    }).catch(e => { SA_PHONE_STATUS = {}; toast(e.message || t('err_generic'), 4000); }).finally(() => { SA_PHONE_STATUS_LOADING = false; });
-  }
   if (SA_LIVE() && SA_RECOVERY_EMAILS === null && !SA_RECOVERY_LOADING) {
     SA_RECOVERY_LOADING = true;
     try {
@@ -566,6 +557,15 @@ let SA_RECOVERY_EMAILS = null, SA_RECOVERY_LOADING = false;
 let SA_PHONE_STATUS = null, SA_PHONE_STATUS_LOADING = false;
 function saUsersList() {
   const q = SAS.uq.trim().toLowerCase(), box = $('sa-ulist'); if (!box) return;
+  if (SA_LIVE() && SA_PHONE_STATUS === null && !SA_PHONE_STATUS_LOADING) {
+    SA_PHONE_STATUS_LOADING = true;
+    saFn({ action: 'list_phone_status' }).then(r => {
+      const map = {};
+      (r.verified || []).forEach(x => { map[x.user_id] = { verified: true, phone: x.phone }; });
+      (r.pending || []).forEach(x => { if (!map[x.user_id]) map[x.user_id] = { verified: false, phone: x.phone }; });
+      SA_PHONE_STATUS = map; saUsersList();
+    }).catch(e => { SA_PHONE_STATUS = {}; toast(e.message || t('err_generic'), 4000); }).finally(() => { SA_PHONE_STATUS_LOADING = false; });
+  }
   if (SA_LIVE() && SA_RECOVERY_EMAILS === null && !SA_RECOVERY_LOADING) {
     SA_RECOVERY_LOADING = true;
     saFn({ action: 'list_recovery_emails' }).then(r => {
@@ -581,7 +581,7 @@ function saUsersList() {
     const phoneStatus = SA_LIVE() && u.user_id ? (SA_PHONE_STATUS && SA_PHONE_STATUS[u.user_id]) : null;
     const phoneStatusLabel = phoneStatus && phoneStatus.verified ? (LANG === 'ur' ? 'فون تصدیق شدہ' : 'Phone verified') : (LANG === 'ur' ? 'فون تصدیق باقی' : 'Phone verification pending');
     return `<div class="card custcard" data-sa="useredit|${u.id}"><div class="avatar sm">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : ic('user', 20)}</div>
-    <div class="grow"><b>${esc(u.name)}</b><div class="muted">${esc(saShopName(u.shop_id))}</div><div class="muted u-ta-start" dir="ltr">${esc(u.phone)}</div><div class="sa-user-email"><span>${mailLabel}:</span><b dir="ltr" lang="en">${esc(mailValue)}</b></div></div>
+    <div class="grow"><b>${esc(u.name)}</b><div class="muted">${esc(saShopName(u.shop_id))}</div><div class="muted u-ta-start" dir="ltr">${esc(u.phone)}</div>${SA_LIVE() ? `<div class="sa-phone-status ${phoneStatus && phoneStatus.verified ? 'verified' : 'pending'}">${esc(phoneStatusLabel)}</div>` : ''}<div class="sa-user-email"><span>${mailLabel}:</span><b dir="ltr" lang="en">${esc(mailValue)}</b></div></div>
     <span class="bal ${u.active ? 'adv' : 'zero'}">${t(u.role)}</span><button class="btn secondary sm u-mis-6" type="button" data-sa="resetpw|${u.id}" aria-label="${t('sa_reset_pw')}">${ic('key', 16)}</button></div>`;
   }).join('') || `<div class="muted u-ta-center u-p-24">${t('sa_no_users')}</div>`;
 }
