@@ -4,7 +4,7 @@
 
 async function renderSettings() {
   const c = S.cfg, own = isOwner(), dis = own ? '' : 'disabled', live = !window.POS_DEMO;
-  const rdis = (window.POS_DEMO || canPurchase()) ? '' : 'disabled';   // receipt text: owner/manager (it is shared by all phones)
+  const rdis = (window.POS_DEMO || canManageShopSettings()) ? '' : 'disabled';   // shared shop/receipt settings require settings.manage
   // remember which sections are open so a re-render (after saving something) doesn't collapse them
   S.setOpen = S.setOpen || new Set();
   const cur = document.querySelectorAll('#view-settings details[data-sec]');
@@ -21,11 +21,11 @@ async function renderSettings() {
       <label>${t('theme')}</label>
       <div class="thpick">${Object.keys(THEMES).map(k => `<button type="button" class="thopt ${(THEMES[c.theme] ? c.theme : 'green') === k ? 'on' : ''}" data-theme-pick="${k}" aria-pressed="${(THEMES[c.theme] ? c.theme : 'green') === k}"><i class="thsw" style="background:linear-gradient(135deg,${THEMES[k][0]} 55%,${THEMES[k][1]} 55%)"></i><span>${themeName(k)}</span></button>`).join('')}</div>`;
 
-  const billing = (own ? '' : `<div class="muted">${t('owner_only')}</div>`) + `
-      <label>${t('tax_rate')}</label><input id="set-tax" type="number" inputmode="decimal" step="any" min="0" value="${c.tax_rate}" ${dis}>
-      <label><input type="checkbox" id="set-cdisc" class="u-w-auto u-minh-0" ${c.cashier_discount ? 'checked' : ''} ${dis}> ${t('cashier_discount')}</label>
-      <label><input type="checkbox" id="set-oversell" class="u-w-auto u-minh-0" ${c.allow_oversell ? 'checked' : ''} ${dis}> ${t('set_oversell')}</label>
-      <label><input type="checkbox" id="set-cprice" class="u-w-auto u-minh-0" ${c.cashier_price ? 'checked' : ''} ${dis}> ${t('cashier_price')}</label>`;
+  const billing = (canManageShopSettings() ? '' : `<div class="muted">${t('owner_only')}</div>`) + `
+      <label>${t('tax_rate')}</label><input id="set-tax" type="number" inputmode="decimal" step="any" min="0" value="${c.tax_rate}" ${canManageShopSettings() ? '' : 'disabled'}>
+      <label><input type="checkbox" id="set-cdisc" class="u-w-auto u-minh-0" ${c.cashier_discount ? 'checked' : ''} ${canManageShopSettings() ? '' : 'disabled'}> ${t('cashier_discount')}</label>
+      <label><input type="checkbox" id="set-oversell" class="u-w-auto u-minh-0" ${c.allow_oversell ? 'checked' : ''} ${canManageShopSettings() ? '' : 'disabled'}> ${t('set_oversell')}</label>
+      <label><input type="checkbox" id="set-cprice" class="u-w-auto u-minh-0" ${c.cashier_price ? 'checked' : ''} ${canManageShopSettings() ? '' : 'disabled'}> ${t('cashier_price')}</label>`;
 
   // Business type: a shop setting (shared by all phones). Owner/manager change it; others only see it.
   const bizCur = typeof BUSINESS_TYPES !== 'undefined' ? BUSINESS_TYPES.find(x => x.id === c.business_type) : null;
@@ -187,7 +187,7 @@ document.addEventListener('click', async ev => {
     if (!ev.target.closest('#set-biz-menu')) { const menu = document.getElementById('set-biz-menu'); const triggerBtn = document.getElementById('set-biz-trigger'); if (menu) menu.hidden = true; if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'false'); }
     return;
   }
-  if (option.disabled || typeof catalogSetType !== 'function') return;
+  if (option.disabled || !canManageShopSettings() || typeof catalogSetType !== 'function') return;
   const shop = S.session.shop_id;
   await catalogSetType(shop, option.dataset.bizOption);
   await setSetting('catalog_prompted_' + shop, true);
@@ -202,6 +202,7 @@ document.addEventListener('input', ev => {
 // Bill style (premium / classic / modern): shared by every phone of the shop (owner / manager choose it)
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-rstyle]'); if (!b || b.disabled) return;
+  if (!canManageShopSettings()) return toast(t('owner_only'), 3000);
   await saveCfg('receipt_style', b.dataset.rstyle); if (typeof shopCfgChanged === 'function') shopCfgChanged(); renderSettings();
 });
 
@@ -283,15 +284,15 @@ onUI('change', 70, async ev => {
     catch (e) { toast(e.message || t('import_bad'), 4500); }
     ev.target.value = ''; return true; }
   if (id === 'set-theme') { await saveCfg('theme', ev.target.value); applyTheme(); return true; }
-  if (isOwner() && id === 'set-tax') { await saveCfg('tax_rate', Math.max(0, num(ev.target.value))); return true; }
-  if (isOwner() && id === 'set-cdisc') { await saveCfg('cashier_discount', ev.target.checked); return true; }
+  if (canManageShopSettings() && id === 'set-tax') { await saveCfg('tax_rate', Math.max(0, num(ev.target.value))); return true; }
+  if (canManageShopSettings() && id === 'set-cdisc') { await saveCfg('cashier_discount', ev.target.checked); return true; }
   if (isOwner() && id === 'set-oversell') { await saveCfg('allow_oversell', ev.target.checked); return true; }
-  if (isOwner() && id === 'set-cprice') { await saveCfg('cashier_price', ev.target.checked); return true; }
-  if (id === 'set-rh') { await saveCfg('receipt_header', ev.target.value); shopCfgChanged(); return true; }
-  if (id === 'set-rf') { await saveCfg('receipt_footer', ev.target.value); shopCfgChanged(); return true; }
-  if (id === 'set-sp') { await saveCfg('shop_phone', ev.target.value.trim()); shopCfgChanged(); return true; }
-  if (id === 'set-sa') { await saveCfg('shop_address', ev.target.value.trim()); shopCfgChanged(); return true; }
-  if (id === 'set-sn') { await saveCfg('shop_tax_no', ev.target.value.trim()); shopCfgChanged(); return true; }
+  if (canManageShopSettings() && id === 'set-cprice') { await saveCfg('cashier_price', ev.target.checked); return true; }
+  if (id === 'set-rh') { if (!canManageShopSettings()) return toast(t('owner_only'), 3000); await saveCfg('receipt_header', ev.target.value); shopCfgChanged(); return true; }
+  if (id === 'set-rf') { if (!canManageShopSettings()) return toast(t('owner_only'), 3000); await saveCfg('receipt_footer', ev.target.value); shopCfgChanged(); return true; }
+  if (id === 'set-sp') { if (!canManageShopSettings()) return toast(t('owner_only'), 3000); await saveCfg('shop_phone', ev.target.value.trim()); shopCfgChanged(); return true; }
+  if (id === 'set-sa') { if (!canManageShopSettings()) return toast(t('owner_only'), 3000); await saveCfg('shop_address', ev.target.value.trim()); shopCfgChanged(); return true; }
+  if (id === 'set-sn') { if (!canManageShopSettings()) return toast(t('owner_only'), 3000); await saveCfg('shop_tax_no', ev.target.value.trim()); shopCfgChanged(); return true; }
   if (id === 'avatar-file') {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
     try { await avatarSet(await avatarResize(f)); } catch (e) { toast(t('pf_bad'), 3500); } return true; }
