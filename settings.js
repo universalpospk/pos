@@ -286,7 +286,7 @@ onUI('change', 70, async ev => {
   if (id === 'set-theme') { await saveCfg('theme', ev.target.value); applyTheme(); return true; }
   if (canManageShopSettings() && id === 'set-tax') { await saveCfg('tax_rate', Math.max(0, num(ev.target.value))); return true; }
   if (canManageShopSettings() && id === 'set-cdisc') { await saveCfg('cashier_discount', ev.target.checked); return true; }
-  if (isOwner() && id === 'set-oversell') { await saveCfg('allow_oversell', ev.target.checked); return true; }
+  if (canManageShopSettings() && id === 'set-oversell') { await saveCfg('allow_oversell', ev.target.checked); return true; }
   if (canManageShopSettings() && id === 'set-cprice') { await saveCfg('cashier_price', ev.target.checked); return true; }
   if (id === 'set-rh') { if (!canManageShopSettings()) return toast(t('owner_only'), 3000); await saveCfg('receipt_header', ev.target.value); shopCfgChanged(); return true; }
   if (id === 'set-rf') { if (!canManageShopSettings()) return toast(t('owner_only'), 3000); await saveCfg('receipt_footer', ev.target.value); shopCfgChanged(); return true; }
