@@ -59,8 +59,10 @@ async function syncRunOnce(opts = {}) {
       try {
         const { data: perms, error: permError } = await sb.rpc('get_my_shop_permissions', { p_shop: shop });
         if (!permError && perms && typeof perms === 'object') {
+          const previous = S.permissions || await getSetting('shop_permissions_' + shop, null);
           S.permissions = perms;
           await setSetting('shop_permissions_' + shop, perms);
+          if (previous && JSON.stringify(previous) !== JSON.stringify(perms)) await delSetting(`pull_cursor_${shop}_payments`);
         }
       } catch (permLoadError) { /* keep the last verified local permission snapshot while offline */ }
       const pushed = await syncPush(sb, shop);
@@ -213,7 +215,7 @@ async function syncPull(sb, shop) {
 // These live on the server (shops.settings) so every phone of the shop shows the same receipt text.
 // Paper size, language and theme stay per-device on purpose (they depend on the phone/printer).
 const SHOP_CFG_KEYS = ['receipt_style', 'receipt_header', 'receipt_footer', 'shop_phone', 'shop_address', 'shop_tax_no', 'business_type'];
-const shopCfgCanWrite = () => S.session && ['owner', 'manager'].includes(S.session.role);
+const shopCfgCanWrite = () => S.session && (typeof hasShopPermission === 'function' ? hasShopPermission('settings.manage', S.session.role === 'owner') : S.session.role === 'owner');
 
 async function shopCfgChanged() {                  // call after the user edits one of SHOP_CFG_KEYS
   if (window.POS_DEMO || !shopCfgCanWrite()) return;
