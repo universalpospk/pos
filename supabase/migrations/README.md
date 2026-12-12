@@ -38,6 +38,7 @@
 | 25 | `25_server_limits.sql` | سرور حدیں: sync_push بیچ ≤200، کیشیئر کیلئے sync_pull میں خریداری/سپلائر/خرچے خالی، accept_terms ممبرشپ چیک |
 | 26 | `26_recovery_email.sql` | ریکوری ای میل + OTP (`account_recovery`، `recovery_otps`، `recovery_attempts`) |
 | 27 | `27_secure_shop_membership.sql` | فعال ممبرشپ کی لازمی جانچ، عام مالک کی براہِ راست ممبر/Owner تبدیلی بند |
+| 28 | `28_restrict_membership_helper_execution.sql` | ممبرشپ سیکیورٹی فنکشنز صرف لاگ اِن صارفین کے لیے |
 
 **نمبر 06 اور 07 اس فولڈر میں نہیں ہیں۔** ان کی کوئی فائل ریپو میں نہیں۔ اگر آپ کی لائیو ڈیٹا بیس پر وہ کبھی چلائی گئی ہوں تو ان کا اثر `schema.sql` میں شامل ہے یا نہیں، یہ مجھے معلوم نہیں؛ شک ہو تو `schema.sql` دوبارہ چلانا محفوظ ہے۔
 
