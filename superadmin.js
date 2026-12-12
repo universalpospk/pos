@@ -852,7 +852,8 @@ const SA_ACT = {
     s.archived = !s.archived; saLog(s.archived ? 'shop_archive' : 'shop_restore', s.name); saSave(); closeModal(); toast(t('saved')); saRender();
   },
 
-  ownerhistory: id => saOwnerHistory(id),\n  ownertransfer: id => saOwnerTransfer(id),
+  ownerhistory: id => saOwnerHistory(id),
+  ownertransfer: id => saOwnerTransfer(id),
   permissions: id => saShopPermissions(id),
   permpreset: (sid, preset) => saApplyPermissionPreset(sid,preset),
   permrole: (sid, role, key, value) => saSetPermission(sid,'role',role,key,value),
