@@ -23,11 +23,20 @@ async function renderProducts(append = false) {
         <div class="price">${money(p.sale_price)}</div></div>
       ${p.min_stock && stocks[p.id] <= p.min_stock ? `<div class="warn">${t('stock')}: ${stocks[p.id]} ≤ ${p.min_stock}</div>` : ''}
       ${!p.sale_price ? `<div class="warn">${t('cat_no_price')}</div>` : ''}
+      ${typeof canAdjustStock === 'function' && canAdjustStock() ? `<button class="btn secondary sm u-mt-6" type="button" data-stock-adjust="${p.id}">${t('stock_adjust')}</button>` : ''}
     </div>`).join('');
   const target = $('prod-list');
   if (!append) target.innerHTML = html || `<div class="muted u-ta-center u-p-20">${t('no_products')}</div>`;
   else target.insertAdjacentHTML('beforeend', html);
   $('prod-more').innerHTML = list.length === 30 ? `<button class="btn secondary block" id="btn-moreprod">${t('more')}</button>` : '';
+}
+
+async function openStockAdjustForm(id) {
+  if (typeof canAdjustStock !== 'function' || !canAdjustStock()) return toast(t('owner_mgr_only'), 3000);
+  const p = await db.products.get(id); if (!p || p.deleted_at) return;
+  const stock = await getStock(S.session.shop_id, id);
+  openModal(`<h2>${t('stock_adjust')}: ${esc(p.name)}</h2><div class="muted">${t('stock')}: ${stock} ${esc(p.unit || '')}</div><form id="stock-adjust-form"><label>${t('stock_adjust')}</label><input name="qty" type="number" inputmode="decimal" step="any" required><label>${t('adjust_note')}</label><input name="note"><div class="row u-mt-14"><button class="btn grow" type="submit">${t('save')}</button><button class="btn secondary" type="button" data-close>${t('cancel')}</button></div></form>`);
+  $('stock-adjust-form').onsubmit = async ev => { ev.preventDefault(); const f = Object.fromEntries(new FormData(ev.target).entries()); const qty = num(f.qty); if (!qty) return toast(t('bad_amount'), 3000); try { const mv = await newRecord({ product_id: id, qty_change: round3(qty), reason: 'adjustment', ref_type: 'product', ref_id: id, note: String(f.note || '').trim() || null }); await db.stock_movements.add(mv); await enqueue('stock_movements', mv); closeModal(); toast(t('saved')); renderProducts(); refreshStatus(); } catch (ex) { toast(ex.message || t('err_generic'), 4000); } };
 }
 
 async function openProductForm(id) {
@@ -53,9 +62,8 @@ async function openProductForm(id) {
         <div class="row u-mt-4"><input name="v_sizes" class="grow" placeholder="${t('variants_sizes_ph')}">
           <input name="v_colors" class="grow" placeholder="${t('variants_colors_ph')}"></div>`}
       ${id ? `<div class="muted u-mt-8">${t('stock')}: ${stock}</div>
-              <label>${t('stock_adjust')}</label><input name="adjust" type="number" inputmode="decimal" step="any">
-              <label>${t('adjust_note')}</label><input name="adjust_note">`
-           : `<label>${t('opening_stock')}</label><input name="opening" type="number" inputmode="decimal" step="any" min="0">`}
+              ${typeof canAdjustStock === 'function' && canAdjustStock() ? `<label>${t('stock_adjust')}</label><input name="adjust" type="number" inputmode="decimal" step="any"><label>${t('adjust_note')}</label><input name="adjust_note">` : ''}`
+           : (typeof canAdjustStock === 'function' && canAdjustStock() ? `<label>${t('opening_stock')}</label><input name="opening" type="number" inputmode="decimal" step="any" min="0">` : '')}
       <div class="row u-mt-14">
         <button class="btn grow" type="submit">${t('save')}</button>
         <button class="btn secondary" type="button" data-close>${t('cancel')}</button>
@@ -79,7 +87,7 @@ async function openProductForm(id) {
           await saveProduct({ ...base, name: `${f.name.trim()} - ${label}`, name_ur: f.name_ur ? `${f.name_ur.trim()} - ${label}` : '',
             barcode: '', variant_group: group, variant_label: label }, { openingStock: f.opening });
       } else {
-        await saveProduct({ ...(id ? { id } : {}), ...base }, { openingStock: f.opening, adjust: f.adjust, adjustNote: f.adjust_note });
+        await saveProduct({ ...(id ? { id } : {}), ...base }, { openingStock: typeof canAdjustStock === 'function' && canAdjustStock() ? f.opening : 0, adjust: typeof canAdjustStock === 'function' && canAdjustStock() ? f.adjust : 0, adjustNote: f.adjust_note });
       }
       closeModal(); toast(t('saved')); S.productPage = 0; renderProducts(); refreshStatus();
     } catch (ex) { toast(ex.message || t('err_generic'), 4000); }
@@ -107,6 +115,7 @@ onUI('click', 30, ev => {
   const el = ev.target;
   if (el.closest('#btn-addprod2')) { openProductForm(null); return true; }
   if (el.closest('#btn-addprod')) { openProductForm(null); return true; }
+  const adj = el.closest('[data-stock-adjust]'); if (adj) { openStockAdjustForm(adj.dataset.stockAdjust); return true; }
   const ed = el.closest('[data-edit]'); if (ed) { openProductForm(ed.dataset.edit); return true; }
   if (el.closest('#btn-moreprod')) { S.productPage++; renderProducts(true); return true; }
 });
