@@ -1,3 +1,19 @@
+async function driveBackupCall(action) {
+  if (!S.session || !S.session.shop_id || !S.sb) throw new Error('Please sign in as the shop owner.');
+  const { data, error } = await S.sb.auth.getSession();
+  if (error || !data.session?.access_token) throw new Error('Login session expired. Please sign in again.');
+  const response = await fetch(POS_CONFIG.SUPABASE_URL + '/functions/v1/drive-backup', { method:'POST', headers:{'Content-Type':'application/json','apikey':POS_CONFIG.SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token}, body:JSON.stringify({action,shop_id:S.session.shop_id}) });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.error) throw new Error(result.error || ('Drive request failed: '+response.status));
+  return result;
+}
+async function driveBackupStatus() {
+  const el=document.getElementById('drive-backup-status'); if(!el || !isOwner() || window.POS_DEMO) return;
+  el.textContent='Google Drive status loading…';
+  try { const r=await driveBackupCall('status'); if(!el.isConnected)return; if(!r.connected) el.textContent='Not connected — Google Drive منسلک نہیں'; else { const x=r.connection||{}; el.textContent='Connected: '+(x.google_email||'')+(x.last_backup_at?' · Last backup: '+new Date(x.last_backup_at).toLocaleString():' · ابھی تک بیک اَپ نہیں ہوا')+(x.last_backup_status==='error'?' · Error: '+(x.last_backup_error||''):''); } }
+  catch(e) { if(el.isConnected) el.textContent='Status unavailable: '+(e.message||'Error'); }
+}
+
 // Universal POS — Settings screen: the rows, the sheets they open, and every settings handler.
 // (Config helpers loadCfg/saveCfg/applyTheme stay in app.js because boot needs them.)
 // The install button, About sheet and notification block (formerly extras.js) are at the end of this file.
@@ -67,6 +83,7 @@ async function renderSettings() {
       ${nFail ? `<button class="btn secondary block u-mt-8" id="btn-sync-retry">${t('sync_retry')}</button>` : ''}
       <button class="btn secondary block u-mt-8" id="btn-import">${ic('download', 18)} ${t('import_data')}</button><input type="file" id="import-file" accept=".json,application/json" hidden>` : '')
     + `<button class="btn secondary block u-mt-8" id="btn-export">${ic('download', 18)} ${t('export_data')}</button>`;
+  const driveBackup = (live && own) ? `<div class="u-mt-12" style="border:1px solid var(--line);border-radius:12px;padding:12px"><b>Google Drive Backup</b><div class="muted u-mt-6" id="drive-backup-status">Google Drive status loading…</div><button class="btn block u-mt-8" id="btn-drive-connect">Connect / Refresh Google Drive</button><div class="muted u-mt-6">روزانہ خودکار بیک اَپ؛ آخری 30 دن محفوظ رکھے جائیں گے۔</div></div>` : '';
 
   const warnDot = (live && (nFail || nConf || (syncDaysLeft() !== null && syncDaysLeft() <= 7))) ? ' <span class="bal owe">!</span>' : '';
   // Settings = a profile card + grouped list rows. A row opens its own sheet (same fields and ids as before, so every handler still works).
@@ -97,13 +114,14 @@ async function renderSettings() {
     ${(window.POS_DEMO || sess.admin) ? `<div class="sgrp"><div class="slist"><button class="srow" type="button" id="btn-sa-open"><span class="sri">${ic('shield', 20)}</span><span class="srt"><b>${t('sa_open')}</b></span><span class="chev">${ic('chev', 18)}</span></button></div></div>` : ''}
     ${grp(t('sg_shop'), [bizBody ? row('biz', 'box', t('set_sec_biz'), bizSub, bizBody) : '', row('billing', 'receipt', t('set_sec_billing'), `${t('tax')} ${num(c.tax_rate)}%`, billing), row('receipt', 'print', t('set_sec_receipt'), `<bdi dir="ltr">${c.paper === 'a4' ? 'A4' : c.paper + ' mm'}</bdi>`, receipt)])}
     ${grp(t('sg_app'), [row('look', 'settings', t('set_sec_look'), `${c.lang === 'ur' ? 'اردو' : 'English'} · ${themeName(c.theme)}`, look), row('notif', 'bell', t('ex_notif_sec'), '', await exNotifBodyHtml())])}
-    ${grp(t('sg_data'), [row('data', 'download', t('set_sec_data') + warnDot, live ? `${t('pending')}: ${nPend}` : '', data), account ? row('account', 'user', t('set_sec_account'), '', account) : ''])}
+    ${grp(t('sg_data'), [row('data', 'download', t('set_sec_data') + warnDot, live ? `${t('pending')}: ${nPend}` : '', data + driveBackup), account ? row('account', 'user', t('set_sec_account'), '', account) : ''])}
     ${planBody ? grp(t('sg_sub'), [row('plan', 'wallet', t('sg_plan'), planTxt, planBody)]) : ''}
     ${grp(t('sg_help'), [act('btn-contact', 'chat', t('ct_btn'), ''), act('btn-help', 'help', t('help_btn'), ''), act('btn-about', 'help', t('ab_btn'), ''), row('legal', 'shield', t('lg_sec'), `v${LEGAL_CFG.version}`, legalListHtml(await getSetting(termsKey(), null)))])}
     <button class="btn secondary block logoutbtn" id="btn-logout">${ic('logout', 18)} ${t('logout')}</button>
     <div class="appver">${t('app_name')} · v${APP_INFO.version}</div>`;
   if (S.setSheet && !$('modal').hidden && S.setBodies[S.setSheet]) openSettingSheet(S.setSheet);   // a re-render (language, save...) refreshes the open sheet
   if (typeof syncUi === 'function') syncUi();
+  if (live && own) driveBackupStatus();
   if (typeof ctPaint === 'function') ctPaint();
 }
 
@@ -254,6 +272,13 @@ onUI('click', 70, async ev => {
       S.session.shop_name = name; await setSetting('session', S.session);
       $('hdr-shop').textContent = name; toast(t('saved'));
     } catch (e) { toast(t('err_generic') + ': ' + (e.message || ''), 4000); }
+    return true;
+  }
+  if (el.closest('#btn-drive-connect')) {
+    if (!isOwner()) { toast(t('owner_only'), 3000); return true; }
+    const b=el.closest('#btn-drive-connect'); b.disabled=true; b.textContent='Connecting…';
+    try { const r=await driveBackupCall('connect'); if(!r.url) throw new Error('Google authorization link was not returned.'); window.location.href=r.url; }
+    catch(e) { toast(e.message||'Google Drive connection failed',5000); b.disabled=false; b.textContent='Connect / Refresh Google Drive'; }
     return true;
   }
   if (el.closest('#btn-sync-now')) { toast(t('sync_running')); const r = await syncRun(); syncUi(); if (r && r.offline) toast(t('offline')); renderSettings(); return true; }
