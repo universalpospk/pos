@@ -162,6 +162,10 @@ async function signupSubmit(ev) {
       return show(I18N.en[k] ? t(k) : t('err_generic') + (j.error ? ' (' + j.error + ')' : ''));
     }
     SU_INFO = null; SU_EMAIL_TOKEN = null;
+    if (j.phone_verification_required) {
+      openModal(`<h2>درخواست موصول ہوگئی</h2><p>اکاؤنٹ کا موبائل نمبر ابھی تصدیق طلب ہے۔ سپر ایڈمن سے فون کی کال یا بالمشافہ تصدیق کے بعد 8 ہندسوں کا کوڈ حاصل کریں، پھر لاگ اِن صفحے پر "فون کی تصدیق" مکمل کریں۔</p><button class="btn block" data-close>بند کریں</button>`);
+      $('in-email').value = f.phone; return;
+    }
     if (j.pending) {
       openModal(`<h2>${t('su_done_title')}</h2><p>${t('su_done_pending')}</p><button class="btn block" data-close>${t('close')}</button>`);
       $('in-email').value = f.phone; return;
