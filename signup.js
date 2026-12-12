@@ -57,7 +57,7 @@ async function signupLoginHook() {              // called from showLogin / apply
   const info = await signupLoadInfo();
   // Hide only when the server explicitly says sign-up is disabled.
   // If the status cannot be checked (network/RPC failure), keep the link visible.
-  a.hidden = !!window.POS_DEMO || !!(info && info.enabled === false);
+  a.hidden = !!(info && info.enabled === false);
 }
 function signupLimitsText(i) {
   const L = [];
