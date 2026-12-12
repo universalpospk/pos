@@ -20,7 +20,7 @@ async function renderProducts(append = false) {
     <div class="card" ${canEditProducts() ? `data-edit="${p.id}"` : ''}>
       <div class="row"><div class="grow"><b>${esc(p.name)}</b>${p.name_ur ? ` <span class="muted">${esc(p.name_ur)}</span>` : ''}
         <div class="muted">${p.barcode && planHasBarcode() ? esc(p.barcode) + ' · ' : ''}${t('stock')}: ${stocks[p.id]} ${esc(p.unit || '')}${(p.units || []).map(u => ` · 1 ${esc(u.name)} = ${u.factor} ${esc(p.unit || '')}`).join('')}</div></div>
-        <div class="price">${money(p.sale_price)}</div></div>
+        ${hasShopPermission('products.view', true) ? `<div class="price">${money(p.sale_price)}</div>` : ''}</div>
       ${p.min_stock && stocks[p.id] <= p.min_stock ? `<div class="warn">${t('stock')}: ${stocks[p.id]} ≤ ${p.min_stock}</div>` : ''}
       ${!p.sale_price ? `<div class="warn">${t('cat_no_price')}</div>` : ''}
       ${typeof canAdjustStock === 'function' && canAdjustStock() ? `<button class="btn secondary sm u-mt-6" type="button" data-stock-adjust="${p.id}">${t('stock_adjust')}</button>` : ''}
