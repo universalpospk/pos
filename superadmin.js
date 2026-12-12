@@ -561,8 +561,17 @@ function saUsersList() {
     SA_PHONE_STATUS_LOADING = true;
     saFn({ action: 'list_phone_status' }).then(r => {
       const map = {};
-      (r.verified || []).forEach(x => { map[x.user_id] = { verified: true, phone: x.phone }; });
-      (r.pending || []).forEach(x => { if (!map[x.user_id]) map[x.user_id] = { verified: false, phone: x.phone }; });
+      const phoneKey = p => String(p || '').replace(/\\D/g, '').replace(/^0092/, '0').replace(/^92/, '0');
+      (r.verified || []).forEach(x => {
+        const status = { verified: true, phone: x.phone };
+        if (x.user_id) map['id:' + x.user_id] = status;
+        if (phoneKey(x.phone)) map['phone:' + phoneKey(x.phone)] = status;
+      });
+      (r.pending || []).forEach(x => {
+        const status = { verified: false, phone: x.phone };
+        if (x.user_id && !map['id:' + x.user_id]) map['id:' + x.user_id] = status;
+        if (phoneKey(x.phone) && !map['phone:' + phoneKey(x.phone)]) map['phone:' + phoneKey(x.phone)] = status;
+      });
       SA_PHONE_STATUS = map; saUsersList();
     }).catch(e => { SA_PHONE_STATUS = {}; toast(e.message || t('err_generic'), 4000); }).finally(() => { SA_PHONE_STATUS_LOADING = false; });
   }
@@ -578,8 +587,9 @@ function saUsersList() {
     const mail = SA_LIVE() ? (SA_RECOVERY_EMAILS && u.user_id ? (SA_RECOVERY_EMAILS[u.user_id] || '') : '') : '';
     const mailLabel = LANG === 'ur' ? 'ریکوری ای میل' : 'Recovery email';
     const mailValue = mail || (SA_LIVE() && SA_RECOVERY_EMAILS !== null ? (LANG === 'ur' ? 'موجود نہیں' : 'Not set') : (LANG === 'ur' ? 'لوڈ ہو رہی ہے…' : 'Loading…'));
-    const phoneStatus = SA_LIVE() && u.user_id ? (SA_PHONE_STATUS && SA_PHONE_STATUS[u.user_id]) : null;
-    const phoneStatusLabel = phoneStatus && phoneStatus.verified ? (LANG === 'ur' ? 'فون تصدیق شدہ' : 'Phone verified') : (LANG === 'ur' ? 'فون تصدیق باقی' : 'Phone verification pending');
+    const phoneKey = p => String(p || '').replace(/\\D/g, '').replace(/^0092/, '0').replace(/^92/, '0');
+    const phoneStatus = SA_LIVE() && SA_PHONE_STATUS ? (SA_PHONE_STATUS['id:' + u.user_id] || SA_PHONE_STATUS['phone:' + phoneKey(u.phone)]) : null;
+    const phoneStatusLabel = phoneStatus ? (phoneStatus.verified ? (LANG === 'ur' ? 'فون تصدیق شدہ' : 'Phone verified') : (LANG === 'ur' ? 'فون تصدیق باقی' : 'Phone verification pending')) : (LANG === 'ur' ? 'تصدیق درکار نہیں' : 'Verification not required');
     return `<div class="card custcard" data-sa="useredit|${u.id}"><div class="avatar sm">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : ic('user', 20)}</div>
     <div class="grow"><b>${esc(u.name)}</b><div class="muted">${esc(saShopName(u.shop_id))}</div><div class="muted u-ta-start" dir="ltr">${esc(u.phone)}</div>${SA_LIVE() ? `<div class="sa-phone-status ${phoneStatus && phoneStatus.verified ? 'verified' : 'pending'}">${esc(phoneStatusLabel)}</div>` : ''}<div class="sa-user-email"><span>${mailLabel}:</span><b dir="ltr" lang="en">${esc(mailValue)}</b></div></div>
     <span class="bal ${u.active ? 'adv' : 'zero'}">${t(u.role)}</span><button class="btn secondary sm u-mis-6" type="button" data-sa="resetpw|${u.id}" aria-label="${t('sa_reset_pw')}">${ic('key', 16)}</button></div>`;
