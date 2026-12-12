@@ -192,7 +192,7 @@ async function catalogAddSelected() {
 
 // Shown once after first login of an owner/manager whose shop has no products yet.
 async function catalogFirstRun() {
-  if (window.POS_DEMO || !S.session || S.session.admin || !canEditProducts()) return;
+  if (window.POS_DEMO || !S.session || S.session.admin || !canEditProducts() || (typeof canManageShopSettings === 'function' && !canManageShopSettings())) return;
   const shop = S.session.shop_id;
   if (await getSetting('catalog_prompted_' + shop, false)) return;
   if (await catalogGetType(shop)) { await setSetting('catalog_prompted_' + shop, true); return; }   // already chosen (e.g. on another phone)
@@ -206,6 +206,7 @@ async function catalogFirstRun() {
 // kept as a fallback, so nothing breaks if the server SQL (08) has not been run yet.
 const catalogGetType = async shop => S.cfg.business_type || await getSetting('business_type_' + shop, null);
 async function catalogSetType(shop, type) {
+  if (typeof canManageShopSettings === 'function' && !canManageShopSettings()) throw new Error(t('owner_only'));
   await setSetting('business_type_' + shop, type);
   await saveCfg('business_type', type);
   if (typeof shopCfgChanged === 'function') shopCfgChanged();
@@ -229,7 +230,7 @@ document.addEventListener('click', async ev => {
   }
   if (el.closest('#cat-skip')) { await setSetting('catalog_prompted_' + S.session.shop_id, true); return closeModal(); }
   if (el.closest('#btn-catalog')) return catalogStart();
-  if (el.closest('#cat-change')) return catalogPickType(false);
+  if (el.closest('#cat-change')) { if (typeof canManageShopSettings === 'function' && !canManageShopSettings()) return toast(t('owner_only'), 3000); return catalogPickType(false); }
   if (el.closest('#cat-all')) { catalogFiltered().forEach(r => { if (!catIsHave(r)) CAT.sel.add(r.id); }); return catalogRenderList(); }
   if (el.closest('#cat-add')) { try { await catalogAddSelected(); } catch (ex) { toast(ex.message || t('err_generic'), 4000); } }
 });
