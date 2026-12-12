@@ -169,6 +169,7 @@ async function openPaymentForm(id, kind) {
 }
 
 async function deleteCustomer(id) {
+  if (!canManageCustomers() || S.session.role === 'cashier') return toast(t('owner_mgr_only'), 3000);
   if (!await askConfirm(t('confirm_delete_cust'))) return;
   try {
     await softDeleteCustomer(S.session.shop_id, id);
