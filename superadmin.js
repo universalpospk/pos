@@ -386,6 +386,15 @@ function saShopsList() {
 }
 async function saShopDetail(id) {
   const d = SAD, s = d.shops.find(x => x.id === id); if (!s) return;
+  if (SA_LIVE() && SA_PHONE_STATUS === null && !SA_PHONE_STATUS_LOADING) {
+    SA_PHONE_STATUS_LOADING = true;
+    saFn({ action: 'list_phone_status' }).then(r => {
+      const map = {};
+      (r.verified || []).forEach(x => { map[x.user_id] = { verified: true, phone: x.phone }; });
+      (r.pending || []).forEach(x => { if (!map[x.user_id]) map[x.user_id] = { verified: false, phone: x.phone }; });
+      SA_PHONE_STATUS = map; saUsersList();
+    }).catch(e => { SA_PHONE_STATUS = {}; toast(e.message || t('err_generic'), 4000); }).finally(() => { SA_PHONE_STATUS_LOADING = false; });
+  }
   if (SA_LIVE() && SA_RECOVERY_EMAILS === null && !SA_RECOVERY_LOADING) {
     SA_RECOVERY_LOADING = true;
     try {
@@ -413,7 +422,7 @@ async function saShopDetail(id) {
     <button class="btn secondary block u-mt-8" data-sa="ownertransfer|${id}">${ic('users',16)} ${t('sa_owner_transfer')}</button>\n    <button class="btn secondary block u-mt-8" data-sa="ownerhistory|${id}">${ic('history',16)} ${t('sa_owner_history')}</button>
     <div class="row u-mt-10"><div class="sa-sec grow">${t('sa_t_users')}</div><button class="btn secondary sm" data-sa="useradd|${id}">${ic('plus', 14)} ${t('sa_add_user')}</button></div>
     <button class="btn secondary block u-mt-8" data-sa="permissions|${id}">${ic('shield',16)} ${LANG === 'ur' ? 'ملازمین کی اجازتیں (Permissions)' : 'Manage staff permissions'}</button>
-    ${us.map(u => { const mail = SA_LIVE() ? (SA_RECOVERY_EMAILS && u.user_id ? (SA_RECOVERY_EMAILS[u.user_id] || '') : '') : ''; const mailText = mail || (SA_LIVE() ? (LANG === 'ur' ? 'ریکوری ای میل موجود نہیں' : 'Recovery email not set') : ''); return `<div class="lrow u-cur-pointer" data-sa="useredit|${u.id}"><span class="lic">${ic('user', 16)}</span><div class="grow"><b>${esc(u.name)}</b><div class="muted u-ta-start" dir="ltr">${esc(u.phone)}</div>${SA_LIVE() ? `<div class="muted u-ta-start" dir="ltr">${esc(mailText)}</div>` : ''}</div><span class="bal ${u.active ? 'adv' : 'zero'}">${t(u.role)}</span><button class="btn secondary sm u-mis-6" type="button" data-sa="resetpw|${u.id}" aria-label="${t('sa_reset_pw')}">${ic('key', 16)}</button></div>`; }).join('')}
+    ${us.map(u => { const mail = SA_LIVE() ? (SA_RECOVERY_EMAILS && u.user_id ? (SA_RECOVERY_EMAILS[u.user_id] || '') : '') : ''; const mailText = mail || (SA_LIVE() ? (LANG === 'ur' ? 'ریکوری ای میل موجود نہیں' : 'Recovery email not set') : ''); return `<div class="lrow u-cur-pointer" data-sa="useredit|${u.id}"><span class="lic">${ic('user', 16)}</span><div class="grow"><b>${esc(u.name)}</b><div class="muted u-ta-start" dir="ltr">${esc(u.phone)}</div>${SA_LIVE() ? `<div class="sa-phone-status ${phoneStatus && phoneStatus.verified ? 'verified' : 'pending'}">${esc(phoneStatusLabel)}</div>` : ''}${SA_LIVE() ? `<div class="muted u-ta-start" dir="ltr">${esc(mailText)}</div>` : ''}</div><span class="bal ${u.active ? 'adv' : 'zero'}">${t(u.role)}</span><button class="btn secondary sm u-mis-6" type="button" data-sa="resetpw|${u.id}" aria-label="${t('sa_reset_pw')}">${ic('key', 16)}</button></div>`; }).join('')}
     <div class="sa-sec u-mt-10">${t('sa_pay_tab')}</div>
     ${pay.map(saPayRow).join('') || `<div class="muted">${t('sa_no_payments')}</div>`}
     <div class="u-mt-12"><button class="btn secondary block" data-close>${t('close')}</button></div>`);
@@ -554,6 +563,7 @@ function saUsersView() {
     <button class="btn" data-sa="useradd|" type="button">${ic('plus', 18)} ${t('sa_add_user')}</button></div><div id="sa-ulist"></div>`;
 }
 let SA_RECOVERY_EMAILS = null, SA_RECOVERY_LOADING = false;
+let SA_PHONE_STATUS = null, SA_PHONE_STATUS_LOADING = false;
 function saUsersList() {
   const q = SAS.uq.trim().toLowerCase(), box = $('sa-ulist'); if (!box) return;
   if (SA_LIVE() && SA_RECOVERY_EMAILS === null && !SA_RECOVERY_LOADING) {
@@ -568,6 +578,8 @@ function saUsersList() {
     const mail = SA_LIVE() ? (SA_RECOVERY_EMAILS && u.user_id ? (SA_RECOVERY_EMAILS[u.user_id] || '') : '') : '';
     const mailLabel = LANG === 'ur' ? 'ریکوری ای میل' : 'Recovery email';
     const mailValue = mail || (SA_LIVE() && SA_RECOVERY_EMAILS !== null ? (LANG === 'ur' ? 'موجود نہیں' : 'Not set') : (LANG === 'ur' ? 'لوڈ ہو رہی ہے…' : 'Loading…'));
+    const phoneStatus = SA_LIVE() && u.user_id ? (SA_PHONE_STATUS && SA_PHONE_STATUS[u.user_id]) : null;
+    const phoneStatusLabel = phoneStatus && phoneStatus.verified ? (LANG === 'ur' ? 'فون تصدیق شدہ' : 'Phone verified') : (LANG === 'ur' ? 'فون تصدیق باقی' : 'Phone verification pending');
     return `<div class="card custcard" data-sa="useredit|${u.id}"><div class="avatar sm">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : ic('user', 20)}</div>
     <div class="grow"><b>${esc(u.name)}</b><div class="muted">${esc(saShopName(u.shop_id))}</div><div class="muted u-ta-start" dir="ltr">${esc(u.phone)}</div><div class="sa-user-email"><span>${mailLabel}:</span><b dir="ltr" lang="en">${esc(mailValue)}</b></div></div>
     <span class="bal ${u.active ? 'adv' : 'zero'}">${t(u.role)}</span><button class="btn secondary sm u-mis-6" type="button" data-sa="resetpw|${u.id}" aria-label="${t('sa_reset_pw')}">${ic('key', 16)}</button></div>`;
