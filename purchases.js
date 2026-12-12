@@ -3,17 +3,19 @@
 
 const SUP_PAGE = 30;
 const canPurchase = () => S.session && (typeof hasShopPermission === 'function' ? hasShopPermission('purchases.view', ['owner', 'manager'].includes(S.session.role)) : ['owner', 'manager'].includes(S.session.role));
+const canManageSuppliers = () => S.session && (typeof hasShopPermission === 'function' ? hasShopPermission('suppliers.manage', ['owner', 'manager'].includes(S.session.role)) : ['owner', 'manager'].includes(S.session.role));
 const newPur = () => ({ supplier: null, lines: [], paid: 0, paidManual: false, updateCost: true, q: '' });
 
 // ───────── Main view: purchases list | suppliers ─────────
 async function renderPurchases(append = false) {
   const v = $('view-purchases');
   const seg = S.purSeg || 'list';
+  if (seg === 'suppliers' && !canManageSuppliers()) { S.purSeg = 'list'; return renderPurchases(append); }
   if (!append) {
     const sum = await payableSummary(S.session.shop_id);
     v.innerHTML = `
       <div class="seg"><button type="button" data-purseg="list" class="${seg === 'list' ? 'on' : ''}">${ic('truck', 18)} ${t('purchases')}</button>
-        <button type="button" data-purseg="suppliers" class="${seg === 'suppliers' ? 'on' : ''}">${ic('users', 18)} ${t('suppliers')}</button></div>
+        ${canManageSuppliers() ? `<button type="button" data-purseg="suppliers" class="${seg === 'suppliers' ? 'on' : ''}">${ic('users', 18)} ${t('suppliers')}</button>` : ''}</div>
       <div class="udcard pay"><div class="udic">${ic('wallet', 26)}</div>
         <div class="grow"><div class="muted">${t('total_payable')}</div><div class="big">Rs ${money(sum.total)}</div>
           <div class="muted">${sum.count} ${t('owed_n')}</div></div></div>
@@ -52,6 +54,7 @@ async function renderPurchases(append = false) {
 
 // ───────── Supplier detail / forms ─────────
 async function openSupplierDetail(id) {
+  if (!canManageSuppliers()) return toast(t('owner_mgr_only'), 3000);
   const c = await db.suppliers.get(id);
   if (!c || c.deleted_at) return;
   const shop = S.session.shop_id;
@@ -63,24 +66,25 @@ async function openSupplierDetail(id) {
       <div class="grow"><h2 class="u-m-0">${esc(c.name)}</h2>
         ${c.phone ? `<div class="muted u-ta-start" dir="ltr">${esc(c.phone)}</div>` : ''}
         ${c.address ? `<div class="muted">${esc(c.address)}</div>` : ''}</div>
-      <button class="iconbtn" type="button" data-editsup="${id}" aria-label="${t('edit_supplier')}">${ic('edit', 20)}</button></div>
+      ${canManageSuppliers() ? `<button class="iconbtn" type="button" data-editsup="${id}" aria-label="${t('edit_supplier')}">${ic('edit', 20)}</button>` : ''}</div>
     <div class="balbox ${bal > 0 ? 'owe' : bal < 0 ? 'adv' : ''}"><span>${bal < 0 ? t('advance') : t('payable')}</span><b>Rs ${money(Math.abs(bal))}</b></div>
-    <div class="row u-mb-8">
+    ${canManageSuppliers() ? `<div class="row u-mb-8">
       <button class="btn grow" type="button" data-suppay="${id}|payment">${ic('up', 18)} ${t('pay_supplier')}</button>
       <button class="btn secondary grow" type="button" data-suppay="${id}|charge">${ic('down', 18)} ${t('add_payable')}</button>
-    </div>
+    </div>` : ''}
     ${c.phone ? `<div class="row u-mb-8"><a class="btn secondary grow lnk" href="tel:${esc(c.phone)}">${ic('phone', 18)} ${t('call')}</a>
       ${waNumber(c.phone) ? `<a class="btn secondary grow lnk" target="_blank" rel="noopener" href="https://wa.me/${waNumber(c.phone)}">${ic('chat', 18)} WhatsApp</a>` : ''}</div>` : ''}
     <h3 class="u-m-12n0n4">${ic('book', 18)} ${t('ledger')}</h3>
     <div id="ledger-box"></div>
     <div class="row u-mt-12">
       <button class="btn secondary grow" type="button" data-close>${t('close')}</button>
-      <button class="btn danger" type="button" data-delsup="${id}" aria-label="${t('delete')}">${ic('trash', 18)}</button>
+      ${canManageSuppliers() ? `<button class="btn danger" type="button" data-delsup="${id}" aria-label="${t('delete')}">${ic('trash', 18)}</button>` : ''}
     </div>`);
   renderLedger();
 }
 
 function openSupplierForm(id, onSaved) {
+  if (!canManageSuppliers()) return toast(t('owner_mgr_only'), 3000);
   (async () => {
     const c = id ? await db.suppliers.get(id) : {};
     openModal(`<h2>${id ? t('edit_supplier') : t('add_supplier')}</h2>
@@ -109,6 +113,7 @@ function openSupplierForm(id, onSaved) {
 }
 
 async function openSupplierPayForm(id, kind) {
+  if (!canManageSuppliers()) return toast(t('owner_mgr_only'), 3000);
   const c = await db.suppliers.get(id);
   const bal = await getSupplierBalance(S.session.shop_id, id);
   openModal(`<h2>${kind === 'payment' ? t('pay_title') : t('payable_title')}: ${esc(c.name)}</h2>
@@ -132,6 +137,7 @@ async function openSupplierPayForm(id, kind) {
 }
 
 async function deleteSupplier(id) {
+  if (!canManageSuppliers()) return toast(t('owner_mgr_only'), 3000);
   if (!await askConfirm(t('confirm_delete_sup'))) return;
   try {
     await softDeleteSupplier(S.session.shop_id, id);
@@ -238,6 +244,7 @@ async function savePurchaseNow() {
 }
 
 function openSupplierPicker() {
+  if (!canManageSuppliers()) return toast(t('owner_mgr_only'), 3000);
   openModal(`<h2>${t('pick_supplier')}</h2>
     <div class="row"><input id="pick-search" class="grow" type="search" placeholder="${t('cust_search')}" autocomplete="off">
       <button class="iconbtn green" id="pick-new" type="button" aria-label="${t('add_supplier')}">${ic('plus', 22)}</button></div>
