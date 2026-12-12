@@ -110,10 +110,10 @@ const saExpTxt = s => { const d = saDays(s.expires_at); return d >= 0 ? `${d} ${
 
 function saSeed() {
   const plans = [
-    { id: 'basic', name: 'Basic', name_ur: 'بنیادی', price: 1500, max_users: 2, max_products: 500, bill_qr: false, barcodes: false, max_devices: 1 },
-    { id: 'standard', name: 'Standard', name_ur: 'اسٹینڈرڈ', price: 3000, max_users: 5, max_products: 3000, bill_qr: false, barcodes: true, max_devices: 1 },
-    { id: 'premium', name: 'Premium', name_ur: 'پریمیم', price: 5000, max_users: 15, max_products: 0, bill_qr: true, barcodes: true, max_devices: 1 },
-    { id: 'demo', name: 'Demo', name_ur: 'ڈیمو', price: 0, max_users: 1, max_products: 30, bill_qr: false, barcodes: false, max_devices: 1, max_bills: 50, f_customers: true, f_purchases: false, f_expenses: false, f_reports: false }
+    { id: 'basic', name: 'Basic', name_ur: 'بنیادی', price: 1500, max_users: 2, max_products: 500, bill_qr: false, barcodes: false, max_devices: 1, max_bills: 0, f_customers: true, f_purchases: false, f_expenses: false, f_reports: true },
+    { id: 'standard', name: 'Standard', name_ur: 'اسٹینڈرڈ', price: 3000, max_users: 5, max_products: 5000, bill_qr: false, barcodes: true, max_devices: 2, max_bills: 0, f_customers: true, f_purchases: true, f_expenses: true, f_reports: true },
+    { id: 'premium', name: 'Premium', name_ur: 'پریمیم', price: 5000, max_users: 15, max_products: 0, bill_qr: true, barcodes: true, max_devices: 5, max_bills: 0, f_customers: true, f_purchases: true, f_expenses: true, f_reports: true },
+    { id: 'demo', name: 'Demo', name_ur: 'ڈیمو', price: 0, max_users: 1, max_products: 20, bill_qr: true, barcodes: true, max_devices: 1, max_bills: 30, f_customers: true, f_purchases: true, f_expenses: true, f_reports: true }
   ];
   const R = [ // name, owner, phone, city, plan, expiresInDays, flag, bills30, sales30, ageDays
     ['الفلاح جنرل اسٹور', 'محمد الفلاح', '03001112233', 'لاہور', 'standard', 48, '', 412, 1840000, 300],
