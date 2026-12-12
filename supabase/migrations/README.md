@@ -56,3 +56,4 @@ select to_regclass('public.signup_attempts');                         -- 18
 select to_regclass('public.activity_log');                            -- 20
 select pg_get_functiondef('public.save_shop_settings(uuid,jsonb)'::regprocedure) like '%business_type%';  -- 22
 ```
+| 29 | `29_owner_history_read_api.sql` | سپر ایڈمن کے لیے محفوظ Ownership History پڑھنے کا RPC |
