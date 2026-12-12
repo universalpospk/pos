@@ -12,7 +12,7 @@ const SAT = {
   sa_expiring: ['7 دن میں ختم ہونے والی', 'Expiring within 7 days'], sa_none: ['کوئی نہیں', 'None'], sa_days_left: ['دن باقی', 'days left'], sa_days_ago: ['دن پہلے ختم', 'days ago'],
   sa_rev6: ['پچھلے 6 ماہ کی وصولی', 'Collections, last 6 months'], sa_recent: ['حالیہ سرگرمی', 'Recent activity'],
   sa_search_shop: ['دکان، مالک، شہر یا نمبر', 'Shop, owner, city or number'], sa_add_shop: ['نئی دکان', 'New shop'], sa_no_shops: ['کوئی دکان نہیں ملی', 'No shops found'],
-  sa_owner_history: ['ملکیت کی ہسٹری', 'Ownership history'], sa_owner_baseline: ['ابتدائی ریکارڈ', 'Initial record'], sa_owner_added: ['نیا مالک شامل', 'Owner added'], sa_owner_removed: ['مالک ہٹایا گیا', 'Owner removed'], sa_owner_replaced: ['مالک تبدیل کیا گیا', 'Owner changed'], sa_owner_history_empty: ['ابھی کوئی ہسٹری موجود نہیں', 'No ownership history yet'], sa_owner_history_error: ['ملکیت کی ہسٹری لوڈ نہیں ہو سکی', 'Could not load ownership history'], sa_owner_old: ['پرانا مالک', 'Previous owner'], sa_owner_new: ['نیا مالک', 'New owner'], sa_owner_actor: ['کارروائی کرنے والا', 'Action by'], sa_owner_source: ['ذریعہ', 'Source'],
+  sa_owner_history: ['ملکیت کی ہسٹری', 'Ownership history'], sa_owner_transfer: ['ملکیت منتقل کریں', 'Transfer ownership'], sa_owner_transfer_pick: ['نیا مالک منتخب کریں', 'Select new owner'], sa_owner_transfer_reason: ['منتقلی کی وجہ (لازمی)', 'Reason for transfer (required)'], sa_owner_transfer_confirm: ['کیا آپ واقعی دکان کی ملکیت منتقل کرنا چاہتے ہیں؟ پرانا مالک منیجر بن جائے گا۔', 'Transfer this shop? The current owner will become a manager.'], sa_owner_transfer_done: ['ملکیت کامیابی سے منتقل ہوگئی', 'Ownership transferred successfully'], sa_owner_transfer_none: ['منتقلی کے لیے پہلے اسی دکان میں فعال منیجر یا کیشیئر شامل کریں۔', 'Add an active manager or cashier to this shop before transferring ownership.'],  sa_owner_baseline: ['ابتدائی ریکارڈ', 'Initial record'], sa_owner_added: ['نیا مالک شامل', 'Owner added'], sa_owner_removed: ['مالک ہٹایا گیا', 'Owner removed'], sa_owner_replaced: ['مالک تبدیل کیا گیا', 'Owner changed'], sa_owner_history_empty: ['ابھی کوئی ہسٹری موجود نہیں', 'No ownership history yet'], sa_owner_history_error: ['ملکیت کی ہسٹری لوڈ نہیں ہو سکی', 'Could not load ownership history'], sa_owner_old: ['پرانا مالک', 'Previous owner'], sa_owner_new: ['نیا مالک', 'New owner'], sa_owner_actor: ['کارروائی کرنے والا', 'Action by'], sa_owner_source: ['ذریعہ', 'Source'],
   sa_edit_shop: ['دکان میں ترمیم', 'Edit shop'], sa_owner: ['مالک کا نام', 'Owner name'], sa_city: ['شہر', 'City'], sa_plan: ['پلان', 'Plan'],
   sa_start_trial: ['{n} دن کا مفت ٹرائل شروع کریں', 'Start a {n}-day free trial'],
   sa_users_n: ['صارفین', 'Users'], sa_bills30: ['بل (30 دن)', 'Bills (30d)'], sa_sales30: ['فروخت (30 دن)', 'Sales (30d)'],
@@ -410,13 +410,39 @@ async function saShopDetail(id) {
       <button class="btn ${s.suspended ? 'secondary' : 'danger'} grow" data-sa="toggle|${id}">${s.suspended ? t('sa_activate') : t('sa_suspend')}</button>
       <button class="btn secondary grow" data-sa="archive|${id}">${s.archived ? t('sa_restore') : t('sa_archive')}</button>
       ${wa ? `<a class="btn secondary lnk" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}">${ic('chat', 18)}</a>` : ''}<button class="btn secondary" data-sa="shoppush|${id}" aria-label="${t('sa_push_btn')}" title="${t('sa_push_btn')}">${ic('bell', 18)}</button></div>
-    <button class="btn secondary block u-mt-8" data-sa="ownerhistory|${id}">${ic('history',16)} ${t('sa_owner_history')}</button>
+    <button class="btn secondary block u-mt-8" data-sa="ownertransfer|${id}">${ic('users',16)} ${t('sa_owner_transfer')}</button>\n    <button class="btn secondary block u-mt-8" data-sa="ownerhistory|${id}">${ic('history',16)} ${t('sa_owner_history')}</button>
     <div class="row u-mt-10"><div class="sa-sec grow">${t('sa_t_users')}</div><button class="btn secondary sm" data-sa="useradd|${id}">${ic('plus', 14)} ${t('sa_add_user')}</button></div>
     <button class="btn secondary block u-mt-8" data-sa="permissions|${id}">${ic('shield',16)} ${LANG === 'ur' ? 'ملازمین کی اجازتیں (Permissions)' : 'Manage staff permissions'}</button>
     ${us.map(u => { const mail = SA_LIVE() ? (SA_RECOVERY_EMAILS && u.user_id ? (SA_RECOVERY_EMAILS[u.user_id] || '') : '') : ''; const mailText = mail || (SA_LIVE() ? (LANG === 'ur' ? 'ریکوری ای میل موجود نہیں' : 'Recovery email not set') : ''); return `<div class="lrow u-cur-pointer" data-sa="useredit|${u.id}"><span class="lic">${ic('user', 16)}</span><div class="grow"><b>${esc(u.name)}</b><div class="muted u-ta-start" dir="ltr">${esc(u.phone)}</div>${SA_LIVE() ? `<div class="muted u-ta-start" dir="ltr">${esc(mailText)}</div>` : ''}</div><span class="bal ${u.active ? 'adv' : 'zero'}">${t(u.role)}</span><button class="btn secondary sm u-mis-6" type="button" data-sa="resetpw|${u.id}" aria-label="${t('sa_reset_pw')}">${ic('key', 16)}</button></div>`; }).join('')}
     <div class="sa-sec u-mt-10">${t('sa_pay_tab')}</div>
     ${pay.map(saPayRow).join('') || `<div class="muted">${t('sa_no_payments')}</div>`}
     <div class="u-mt-12"><button class="btn secondary block" data-close>${t('close')}</button></div>`);
+}
+async function saOwnerTransfer(shopId) {
+  const shop = SAD.shops.find(x => x.id === shopId);
+  if (!shop || !SA_LIVE()) return toast(LANG === 'ur' ? 'یہ آپشن صرف لائیو سپر ایڈمن میں دستیاب ہے' : 'Available in live Super Admin only', 4000);
+  const oldOwner = SAD.users.find(u => u.shop_id === shopId && u.role === 'owner' && u.active);
+  const candidates = SAD.users.filter(u => u.shop_id === shopId && u.active && ['manager','cashier'].includes(u.role) && u.user_id);
+  if (!oldOwner || !candidates.length) return toast(t('sa_owner_transfer_none'), 5000);
+  openModal(`<h2>${t('sa_owner_transfer')}</h2><div class="muted u-mb-8">${esc(shop.name)} · ${esc(oldOwner.name)}</div>
+    <form id="sa-owner-transfer-form">
+      <label>${t('sa_owner_transfer_pick')}</label><select name="new_owner" required>${candidates.map(u => `<option value="${u.user_id}">${esc(u.name)} · ${esc(u.phone)} (${t(u.role)})</option>`).join('')}</select>
+      <label>${t('sa_owner_transfer_reason')}</label><textarea name="reason" required minlength="5" maxlength="500" rows="3"></textarea>
+      <div class="warn u-mt-8">${esc(t('sa_owner_transfer_confirm'))}</div>
+      <div class="row u-mt-12"><button class="btn grow" type="submit">${t('sa_owner_transfer')}</button><button class="btn secondary" type="button" data-close>${t('cancel')}</button></div>
+    </form>`);
+  $('sa-owner-transfer-form').onsubmit = async ev => {
+    ev.preventDefault();
+    const form = new FormData(ev.currentTarget), newOwner = String(form.get('new_owner') || ''), reason = String(form.get('reason') || '').trim();
+    if (reason.length < 5 || reason.length > 500) return toast(LANG === 'ur' ? 'وجہ 5 سے 500 حروف کے درمیان ہونی چاہیے' : 'Reason must be 5 to 500 characters', 4000);
+    if (!await askConfirm(t('sa_owner_transfer_confirm'))) return;
+    try {
+      const { data, error } = await getSb().rpc('admin_transfer_shop_owner', { p_shop: shopId, p_new_owner: newOwner, p_reason: reason });
+      if (error) throw error;
+      if (!data || !data.ok) throw new Error('transfer_failed');
+      closeModal(); await saFetch(); saRender(); await saShopDetail(shopId); toast(t('sa_owner_transfer_done'), 4500);
+    } catch (e) { toast(e.message || t('err_generic'), 6000); }
+  };
 }
 async function saOwnerHistory(shopId) {
   const shop = SAD.shops.find(x => x.id === shopId);
@@ -816,7 +842,7 @@ const SA_ACT = {
     s.archived = !s.archived; saLog(s.archived ? 'shop_archive' : 'shop_restore', s.name); saSave(); closeModal(); toast(t('saved')); saRender();
   },
 
-  ownerhistory: id => saOwnerHistory(id),
+  ownerhistory: id => saOwnerHistory(id),\n  ownertransfer: id => saOwnerTransfer(id),
   permissions: id => saShopPermissions(id),
   permpreset: (sid, preset) => saApplyPermissionPreset(sid,preset),
   permrole: (sid, role, key, value) => saSetPermission(sid,'role',role,key,value),
