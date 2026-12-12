@@ -55,7 +55,9 @@ async function signupLoginHook() {              // called from showLogin / apply
   const a = $('lnk-signup'); if (!a) return;
   a.textContent = t('su_link');
   const info = await signupLoadInfo();
-  a.hidden = !(info && info.enabled);
+  // Hide only when the server explicitly says sign-up is disabled.
+  // If the status cannot be checked (network/RPC failure), keep the link visible.
+  a.hidden = !!window.POS_DEMO || !!(info && info.enabled === false);
 }
 function signupLimitsText(i) {
   const L = [];
@@ -66,7 +68,8 @@ function signupLimitsText(i) {
 }
 async function signupOpen() {
   const info = await signupLoadInfo();
-  if (!info || !info.enabled) return toast(t('su_err_signup_closed'), 3500);
+  if (!info) return toast(t('su_need_online'), 3500);
+  if (info.enabled === false) return toast(t('su_err_signup_closed'), 3500);
   openModal(`<h2>${t('su_title')}</h2>
     <div class="muted u-mb-6">${suFill(t('su_intro'), { days: info.days, limits: signupLimitsText(info) })}</div>
     ${info.approval ? `<div class="warn u-mb-8">${t('su_approval_note')}</div>` : ''}
