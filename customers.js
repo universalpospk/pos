@@ -5,7 +5,7 @@
 const CUST_PAGE = 30;
 let custLedger = [], custShown = 0;
 
-const canManageCustomers = () => S.session && ['owner', 'manager'].includes(S.session.role);
+const canManageCustomers = () => S.session && (typeof hasShopPermission === 'function' ? hasShopPermission('customers.manage', ['owner', 'manager', 'cashier'].includes(S.session.role)) : ['owner', 'manager'].includes(S.session.role));
 
 // Balance chip: red = customer owes us, green = advance, grey = clear.
 function balChip(bal) {
@@ -35,7 +35,7 @@ async function renderCustomers(append = false) {
       ${typeof bulkRemindBtn === 'function' ? bulkRemindBtn(sum) : ''}
       <div class="row u-mb-10">
         <input id="cust-search" class="grow" type="search" placeholder="${t('cust_search')}" autocomplete="off" value="${esc(S.custQuery || '')}">
-        <button class="btn" id="btn-addcust" type="button">${ic('plus', 18)} ${t('add_customer')}</button>
+        ${canManageCustomers() ? `<button class="btn" id="btn-addcust" type="button">${ic('plus', 18)} ${t('add_customer')}</button>` : ''}
       </div>
       <div id="cust-list"></div><div id="cust-more"></div>`;
   }
@@ -69,7 +69,7 @@ async function openCustomerDetail(id) {
       <div class="grow"><h2 class="u-m-0">${esc(c.name)}</h2>
         ${c.phone ? `<div class="muted u-ta-start" dir="ltr">${esc(c.phone)}</div>` : ''}
         ${c.address ? `<div class="muted">${esc(c.address)}</div>` : ''}</div>
-      <button class="iconbtn" type="button" data-editcust="${id}" aria-label="${t('edit_customer')}">${ic('edit', 20)}</button></div>
+      ${canManageCustomers() ? `<button class="iconbtn" type="button" data-editcust="${id}" aria-label="${t('edit_customer')}">${ic('edit', 20)}</button>` : ''}</div>
     <div class="balbox ${bal > 0 ? 'owe' : bal < 0 ? 'adv' : ''}"><span>${bal < 0 ? t('advance') : t('udhaar')}</span><b>Rs ${money(Math.abs(bal))}</b></div>
     <div class="row u-mb-8">
       <button class="btn grow" type="button" data-pay="${id}|receipt">${ic('down', 18)} ${t('receive_payment')}</button>
@@ -107,6 +107,7 @@ function renderLedger() {
 // ───────── Add / edit customer ─────────
 // onSaved(rec) is used by the checkout picker to select a customer that was just created.
 function openCustomerForm(id, onSaved) {
+  if (!canManageCustomers()) return toast(t('owner_mgr_only'), 3000);
   (async () => {
     const c = id ? await db.customers.get(id) : {};
     const canOpen = !id || canManageCustomers();
@@ -140,6 +141,7 @@ function openCustomerForm(id, onSaved) {
 
 // ───────── Receive payment / add credit ─────────
 async function openPaymentForm(id, kind) {
+  if (!canManageCustomers()) return toast(t('owner_mgr_only'), 3000);
   const c = await db.customers.get(id);
   const bal = await getCustomerBalance(S.session.shop_id, id);
   openModal(`<h2>${kind === 'receipt' ? t('receive_title') : t('charge_title')}: ${esc(c.name)}</h2>
