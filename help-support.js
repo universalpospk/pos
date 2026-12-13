@@ -27,7 +27,8 @@ function hsChooseFeedback() {
     '<div class="u-mt-12"><button class="btn secondary block" data-close>' + t('close') + '</button></div>');
 }
 function hsRole() {
-  return S.session && S.session.admin && !['owner','manager','cashier'].includes(S.session.role) ? 'superadmin' : ((S.session && S.session.role) || 'cashier');
+  if (S.isAdmin || (S.session && S.session.admin && !['owner','manager','cashier'].includes(S.session.role))) return 'superadmin';
+  return (S.session && S.session.role) || 'cashier';
 }
 function hsGuideHtml(sections) {
   const L = LANG === 'ur' ? 0 : 1;
@@ -42,7 +43,7 @@ async function hsOpenTickets(kind) {
       const k = form.elements.namedItem('kind');
       if (k) k.value = kind;
       const sub = form.elements.namedItem('subject');
-      if (sub) sub.placeholder = kind === 'suggestion' ? t('hs_suggest') : t('hs_problem');
+      if (sub) sub.placeholder = kind === 'suggestion' ? t('hs_suggest') : kind === 'question' ? t('hs_support') : t('hs_problem');
     }
   }
 }
