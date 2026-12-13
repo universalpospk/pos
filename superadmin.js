@@ -313,7 +313,7 @@ function saDash() {
   const mo = saMonths(), mx = Math.max(1, ...mo.map(m => m.total)), ann = saAnnouncement();
   return `
     <div class="today"><div class="cal">${ic('chart', 24)}</div><div class="grow"><div class="muted">${t('sa_mrr')}</div>
-      <div class="big">Rs ${money(mrr)}</div><div class="muted">${live.length} ${t('sa_t_shops')} · ${d.users.length} ${t('sa_t_users')}</div></div></div>
+      <div class="big">Rs ${money(mrr)}</div><div class="muted">${live.length} ${t('sa_t_shops')} · ${d.users.filter(u => { const sh = d.shops.find(s => s.id === u.shop_id); return sh && !saIsTestShop(sh); }).length} ${t('sa_t_users')}</div></div></div>
     ${st.pending ? `<button class="btn block u-mb-12" data-sa="stat|pending">${ic('shield', 18)} ${st.pending} ${t('sa_pending_n')}</button>` : ''}
     ${ann ? `<div class="warn u-m-0n0n12 u-p-6n12">${ic('bell', 16)} ${esc(ann)}</div>` : ''}
     <div class="sa-stats">${['active', 'trial', 'expired', 'suspended'].map(k => `<button class="mod" data-sa="stat|${k}"><span class="mi u-fs-24 u-fw-800">${st[k]}</span>${t('sa_st_' + k)}</button>`).join('')}</div>
@@ -603,7 +603,7 @@ function saUsersList() {
       saUsersList();
     }).catch(e => { SA_RECOVERY_EMAILS = {}; toast(e.message || t('err_generic'), 4000); }).finally(() => { SA_RECOVERY_LOADING = false; });
   }
-  const list = SAD.users.filter(u => !q || [u.name, u.phone, saShopName(u.shop_id)].join(' ').toLowerCase().includes(q)).sort((a, b) => (a.name < b.name ? -1 : 1)).slice(0, 80);
+  const list = SAD.users.filter(u => { const sh = SAD.shops.find(s => s.id === u.shop_id); return sh && !saIsTestShop(sh) && (!q || [u.name, u.phone, sh.name].join(' ').toLowerCase().includes(q)); }).sort((a, b) => (a.name < b.name ? -1 : 1)).slice(0, 80);
   box.innerHTML = list.map(u => {
     const mail = SA_LIVE() ? (SA_RECOVERY_EMAILS && u.user_id ? (SA_RECOVERY_EMAILS[u.user_id] || '') : '') : '';
     const mailLabel = LANG === 'ur' ? 'ریکوری ای میل' : 'Recovery email';
@@ -658,11 +658,12 @@ function saUserForm(id, shopId) {
 
 // ───────── Billing ─────────
 function saBillView() {
-  const d = SAD, now = new Date(), mk = now.getFullYear() * 12 + now.getMonth();
-  const tot = d.payments.reduce((a, p) => a + p.amount, 0), mon = d.payments.filter(p => { const x = new Date(p.at); return x.getFullYear() * 12 + x.getMonth() === mk; }).reduce((a, p) => a + p.amount, 0);
+  const d = SAD, now = new Date(), mk = now.getFullYear() * 12 + now.getMonth(), testIds = new Set(d.shops.filter(saIsTestShop).map(s => s.id));
+  const customerPayments = d.payments.filter(p => !testIds.has(p.shop_id));
+  const tot = customerPayments.reduce((a, p) => a + p.amount, 0), mon = customerPayments.filter(p => { const x = new Date(p.at); return x.getFullYear() * 12 + x.getMonth() === mk; }).reduce((a, p) => a + p.amount, 0);
   const seg = `<div class="seg"><button class="${SAS.bseg === 'pay' ? 'on' : ''}" data-sa="bseg|pay">${t('sa_pay_tab')}</button><button class="${SAS.bseg === 'plans' ? 'on' : ''}" data-sa="bseg|plans">${t('sa_plans_tab')}</button></div>`;
   if (SAS.bseg === 'plans') return seg + d.plans.map(p => {
-    const n = d.shops.filter(s => !s.archived && s.plan_id === p.id).length;
+    const n = d.shops.filter(s => !s.archived && !saIsTestShop(s) && s.plan_id === p.id).length;
     return `<div class="card custcard" data-sa="planedit|${p.id}"><div class="avatar sm">${ic('wallet', 20)}</div><div class="grow"><b>${esc(saPlanName(p))}</b>
       <div class="muted">${p.max_users} ${t('sa_t_users')} · ${p.max_products ? p.max_products + ' ' + t('sa_products') : t('sa_unlimited')}</div><div class="muted">${n} ${t('sa_shops_on_plan')}${' · ' + (p.max_devices === 0 ? '∞' : (p.max_devices ?? 1)) + ' ' + t('sa_devices')}${p.barcodes ? ' · ▮▯ ✓' : ''}${p.bill_qr ? ' · QR ✓' : ''}</div></div>
       <span class="bal adv">Rs ${money(p.price)}</span></div>`; }).join('');
@@ -1011,7 +1012,7 @@ const actDaysIdle = u => { const t0 = u.last_login || u.created_at; return t0 ? 
 function actInactive() {                          // active users of live shops who have not opened the app for N days
   const N = Number(SAD.settings.inactive_days); const days = N > 0 ? N : 5;
   return SAD.users.filter(u => u.active !== false && u.role !== 'admin' && actDaysIdle(u) >= days
-      && SAD.shops.some(s => s.id === u.shop_id && ['active', 'trial'].includes(shopState(s))))
+      && SAD.shops.some(s => s.id === u.shop_id && !saIsTestShop(s) && ['active', 'trial'].includes(shopState(s))))
     .sort((a, b) => actDaysIdle(b) - actDaysIdle(a));
 }
 const ACT_SWEET = ['السلام علیکم {name}! کچھ دنوں سے آپ کی دکان "{shop}" ایپ میں نظر نہیں آئی، ہمیں آپ کی کمی محسوس ہوئی۔ آج کا ایک بل بنا کر دیکھیں، آپ کا سارا حساب محفوظ اور تیار ہے۔ ہم ہمیشہ آپ کے ساتھ ہیں۔',
