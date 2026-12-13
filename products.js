@@ -110,28 +110,30 @@ async function renderStockHistory() {
       <div class="row u-mt-8"><div class="grow"><label>${t('date_from')}</label><input id="stock-history-from" type="date" value="${esc(S.stockHistFrom || '')}"></div><div class="grow"><label>${t('date_to')}</label><input id="stock-history-to" type="date" value="${esc(S.stockHistTo || '')}"></div></div>
     </div><div id="stock-history-list" class="u-mt-8"><div class="muted u-ta-center u-p-12">${t('loading')}</div></div><div id="stock-history-more"></div>`;
   try {
-    const fromDate = S.stockHistFrom ? new Date(S.stockHistFrom + 'T00:00:00').toISOString() : Dexie.minKey;
-    const toDate = S.stockHistTo ? new Date(S.stockHistTo + 'T23:59:59.999').toISOString() : Dexie.maxKey;
-    const movements = await db.stock_movements.where('[shop_id+created_at]')
-      .between([shopId, fromDate], [shopId, toDate]).reverse().limit(limit).toArray();
-    const ids = [...new Set(movements.map(m => m.product_id).filter(Boolean))];
-    const products = await Promise.all(ids.map(id => db.products.get(id)));
+    // Load the full shop ledger so search reaches older entries and balances include
+    // movements outside the selected date range.
+    const all = await db.stock_movements.where('[shop_id+created_at]')
+      .between([shopId, Dexie.minKey], [shopId, Dexie.maxKey]).reverse().toArray();
+    const ids = [...new Set(all.map(m => m.product_id).filter(Boolean))];
+    const products = await db.products.bulkGet(ids);
     const names = Object.fromEntries(products.filter(Boolean).map(p => [p.id, LANG === 'ur' && p.name_ur ? p.name_ur : p.name]));
     const current = await getStocks(shopId, ids), newer = {};
-    const rows = movements.map(m => {
-      const id = m.product_id, after = (current[id] || 0) - (newer[id] || 0);
-      newer[id] = (newer[id] || 0) + (Number(m.qty_change) || 0);
-      const reason = ({opening:t('stock_reason_opening'),purchase:t('stock_reason_purchase'),sale:t('stock_reason_sale'),sale_return:t('stock_reason_return'),sale_void:t('stock_reason_cancel'),adjustment:t('stock_reason_adjust')})[m.reason] || m.reason || '—';
-      return {...m, product_label:names[id] || t('deleted_product'), balance_after:round3(after), reason_label:reason};
-    });
     const q = String(S.stockHistQuery || '').trim().toLocaleLowerCase();
-    const from = S.stockHistFrom || '', to = S.stockHistTo || '';
-    const filtered = rows.filter(m => {
-      const day = String(m.created_at || '').slice(0,10);
-      return (!from || day >= from) && (!to || day <= to) &&
-        (!q || [m.product_label,m.note,m.reason_label,m.reason].some(x => String(x || '').toLocaleLowerCase().includes(q)));
-    });
-    $('stock-history-list').innerHTML = filtered.length ? filtered.map(m => {
+    const fromDate = S.stockHistFrom ? new Date(S.stockHistFrom + 'T00:00:00').getTime() : -Infinity;
+    const toDate = S.stockHistTo ? new Date(S.stockHistTo + 'T23:59:59.999').getTime() : Infinity;
+    const filtered = [];
+    for (const m of all) {
+      const id = m.product_id;
+      const after = (current[id] || 0) - (newer[id] || 0);
+      newer[id] = (newer[id] || 0) + (Number(m.qty_change) || 0);
+      const stamp = new Date(m.created_at).getTime();
+      const reason = ({opening:t('stock_reason_opening'),purchase:t('stock_reason_purchase'),sale:t('stock_reason_sale'),sale_return:t('stock_reason_return'),sale_void:t('stock_reason_cancel'),adjustment:t('stock_reason_adjust')})[m.reason] || m.reason || '—';
+      const row = {...m, product_label:names[id] || t('deleted_product'), balance_after:round3(after), reason_label:reason};
+      if (stamp >= fromDate && stamp <= toDate &&
+          (!q || [row.product_label,row.note,row.reason_label,row.reason].some(x => String(x || '').toLocaleLowerCase().includes(q)))) filtered.push(row);
+    }
+    const page = filtered.slice(0, limit);
+    $('stock-history-list').innerHTML = page.length ? page.map(m => {
       const qty = Number(m.qty_change) || 0, positive = qty >= 0;
       return `<div class="card u-mb-8">
         <div class="row"><b class="grow">${esc(m.product_label)}</b><span class="muted">${fmtDate(m.created_at)}</span></div>
@@ -139,7 +141,7 @@ async function renderStockHistory() {
         <div class="muted u-mt-4">${esc(m.reason_label)}${m.note ? ' · ' + esc(m.note) : ''}</div>
       </div>`;
     }).join('') : `<div class="muted u-ta-center u-p-20">${t('stock_history_empty')}</div>`;
-    $('stock-history-more').innerHTML = movements.length === limit ? `<button class="btn secondary block u-mt-8" id="btn-stock-history-more">${t('load_more')}</button>` : '';
+    $('stock-history-more').innerHTML = filtered.length > limit ? `<button class="btn secondary block u-mt-8" id="btn-stock-history-more">${t('load_more')}</button>` : '';
   } catch (e) {
     $('stock-history-list').innerHTML = `<div class="warn">${esc(e.message || t('err_generic'))}</div>`;
   }
