@@ -1,8 +1,15 @@
+const DRIVE_RESTORE_SOURCE_SHOP_ID = '083a2578-aa4b-4841-a67d-9998347db655';
+function driveSourceShopId() {
+  return S.session?.shop_name === 'TEST - Backup Restore - DO NOT USE'
+    ? DRIVE_RESTORE_SOURCE_SHOP_ID
+    : S.session?.shop_id;
+}
 async function driveBackupCall(action) {
-  if (!S.session || !S.session.shop_id || !S.sb) throw new Error('Please sign in as the shop owner.');
+  const shopId = driveSourceShopId();
+  if (!S.session || !shopId || !S.sb) throw new Error('Please sign in as the shop owner.');
   const { data, error } = await S.sb.auth.getSession();
   if (error || !data.session?.access_token) throw new Error('Login session expired. Please sign in again.');
-  const response = await fetch(POS_CONFIG.SUPABASE_URL + '/functions/v1/drive-backup', { method:'POST', headers:{'Content-Type':'application/json','apikey':POS_CONFIG.SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token}, body:JSON.stringify({action,shop_id:S.session.shop_id}) });
+  const response = await fetch(POS_CONFIG.SUPABASE_URL + '/functions/v1/drive-backup', { method:'POST', headers:{'Content-Type':'application/json','apikey':POS_CONFIG.SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token}, body:JSON.stringify({action,shop_id:shopId}) });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.error) throw new Error(result.error || ('Drive request failed: '+response.status));
   return result;
@@ -15,7 +22,7 @@ async function driveRestoreCall(action, extra={}) {
   const response = await fetch(POS_CONFIG.SUPABASE_URL + '/functions/v1/drive-restore', {
     method:'POST',
     headers:{'Content-Type':'application/json','apikey':POS_CONFIG.SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},
-    body:JSON.stringify({action,source_shop_id:S.session.shop_id,...extra})
+    body:JSON.stringify({action,source_shop_id:driveSourceShopId(),...extra})
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.error) throw new Error(result.error || ('Restore request failed: '+response.status));
