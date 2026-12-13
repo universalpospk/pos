@@ -14,6 +14,18 @@ async function driveBackupStatus() {
   catch(e) { if(el.isConnected) el.textContent='Status unavailable: '+(e.message||'Error'); }
 }
 
+function showDriveBackupVerification(r) {
+  const rows=Object.entries(r.checks||{}).map(([name,x])=>`<tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)"><code>${esc(name)}</code></td><td style="padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)">${x.saved}</td><td style="padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)">${x.actual}</td><td style="padding:6px 4px;text-align:center;border-bottom:1px solid var(--line);font-weight:700;color:${x.ok?'var(--green)':'var(--danger)'}">${x.ok?'✓':'✕'}</td></tr>`).join('');
+  openModal(`<h2 class="u-mt-0">Google Drive Backup Verification</h2>
+    <div class="${r.ok?'good':'warn'} u-mb-10"><b>${r.ok?'بیک اَپ کی بنیادی جانچ کامیاب':'بیک اَپ میں ریکارڈز کی تعداد کا فرق ملا'}</b></div>
+    <div class="muted">فائل: <bdi dir="ltr">${esc(r.file_name||'—')}</bdi></div>
+    <div class="muted">تاریخ: ${r.created_at?new Date(r.created_at).toLocaleString():'—'} · ٹیبلز: ${r.table_count||0}</div>
+    <div class="muted u-mt-8">نیچے محفوظ ریکارڈز اور موجودہ ریکارڈز کی تعداد کا موازنہ ہے۔</div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:13px"><thead><tr><th style="text-align:start">Table</th><th>Backup</th><th>Current</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="muted u-mt-10">نوٹ: یہ جانچ فائل، دکان کی شناخت اور ریکارڈز کی تعداد چیک کرتی ہے؛ ہر ریکارڈ کے اصل مواد اور باہمی تعلقات کی مکمل تصدیق نہیں کرتی۔</div>
+    <button class="btn secondary block u-mt-12" data-close>بند کریں</button>`);
+}
+
 // Universal POS — Settings screen: the rows, the sheets they open, and every settings handler.
 // (Config helpers loadCfg/saveCfg/applyTheme stay in app.js because boot needs them.)
 // The install button, About sheet and notification block (formerly extras.js) are at the end of this file.
@@ -83,7 +95,7 @@ async function renderSettings() {
       ${nFail ? `<button class="btn secondary block u-mt-8" id="btn-sync-retry">${t('sync_retry')}</button>` : ''}
       <button class="btn secondary block u-mt-8" id="btn-import">${ic('download', 18)} ${t('import_data')}</button><input type="file" id="import-file" accept=".json,application/json" hidden>` : '')
     + `<button class="btn secondary block u-mt-8" id="btn-export">${ic('download', 18)} ${t('export_data')}</button>`;
-  const driveBackup = (live && own) ? `<div class="u-mt-12" style="border:1px solid var(--line);border-radius:12px;padding:12px"><b>Google Drive Backup</b><div class="muted u-mt-6" id="drive-backup-status">Google Drive status loading…</div><button class="btn block u-mt-8" id="btn-drive-connect">Connect / Refresh Google Drive</button><div class="muted u-mt-6">روزانہ خودکار بیک اَپ؛ آخری 30 دن محفوظ رکھے جائیں گے۔</div></div>` : '';
+  const driveBackup = (live && own) ? `<div class="u-mt-12" style="border:1px solid var(--line);border-radius:12px;padding:12px"><b>Google Drive Backup</b><div class="muted u-mt-6" id="drive-backup-status">Google Drive status loading…</div><button class="btn block u-mt-8" id="btn-drive-connect">Connect / Refresh Google Drive</button><button class="btn secondary block u-mt-8" id="btn-drive-verify">Verify Backup</button><div class="muted u-mt-6">روزانہ خودکار بیک اَپ؛ آخری 30 دن محفوظ رکھے جائیں گے۔</div></div>` : '';
 
   const warnDot = (live && (nFail || nConf || (syncDaysLeft() !== null && syncDaysLeft() <= 7))) ? ' <span class="bal owe">!</span>' : '';
   // Settings = a profile card + grouped list rows. A row opens its own sheet (same fields and ids as before, so every handler still works).
@@ -280,6 +292,14 @@ onUI('click', 70, async ev => {
     const b=el.closest('#btn-drive-connect'); b.disabled=true; b.textContent='Connecting…';
     try { const r=await driveBackupCall('connect'); if(!r.url) throw new Error('Google authorization link was not returned.'); window.location.href=r.url; }
     catch(e) { toast(e.message||'Google Drive connection failed',5000); b.disabled=false; b.textContent='Connect / Refresh Google Drive'; }
+    return true;
+  }
+  if (el.closest('#btn-drive-verify')) {
+    if (!isOwner()) { toast(t('owner_only'), 3000); return true; }
+    const b=el.closest('#btn-drive-verify'); b.disabled=true; b.textContent='Checking backup…';
+    try { const r=await driveBackupCall('verify'); showDriveBackupVerification(r); }
+    catch(e) { toast(e.message||'Backup verification failed',5000); }
+    finally { if(b.isConnected){b.disabled=false;b.textContent='Verify Backup';} }
     return true;
   }
   if (el.closest('#btn-sync-now')) { toast(t('sync_running')); const r = await syncRun(); syncUi(); if (r && r.offline) toast(t('offline')); renderSettings(); return true; }
