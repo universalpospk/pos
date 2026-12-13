@@ -727,3 +727,24 @@ addI18N({
   payment_bill: ['فروخت کے بل کی وصولی', 'Sale bill payment'],
   payment_purchase: ['خریداری کی ادائیگی', 'Purchase payment']
 });
+
+
+// ── Help & Support hub ──
+addI18N({
+  mod_help_support: ['مدد اور رابطہ', 'Help & Support'],
+  hs_title: ['مدد اور رابطہ', 'Help & Support'],
+  hs_sub: ['رہنمائی حاصل کریں یا سپورٹ ٹیم سے رابطہ کریں۔', 'Find guidance or contact the support team.'],
+  hs_contact: ['سپورٹ سے رابطہ', 'Contact Support'],
+  hs_tickets: ['میری سپورٹ درخواستیں', 'My Support Tickets'],
+  hs_guides: ['ہیلپ سینٹر', 'Help Center'],
+  hs_whatsapp: ['واٹس ایپ سپورٹ', 'WhatsApp Support'],
+  hs_call: ['فون پر رابطہ', 'Call Support'],
+  hs_problem: ['مسئلہ رپورٹ کریں', 'Report a Problem'],
+  hs_suggest: ['نئی سہولت کی تجویز', 'Suggest a Feature'],
+  hs_account: ['اکاؤنٹ اور لاگ اِن مدد', 'Account & Login Help'],
+  hs_sync: ['بیک اَپ اور سنک مدد', 'Backup & Sync Help'],
+  hs_plan: ['پلان اور سبسکرپشن مدد', 'Plans & Subscription Help'],
+  hs_legal: ['قانونی دستاویزات', 'Legal Documents'],
+  hs_about: ['یونیورسل POS کے بارے میں', 'About Universal POS'],
+  hs_no_phone: ['سپورٹ نمبر ابھی سیٹ نہیں کیا گیا۔ سپورٹ درخواست بھیجیں۔', 'A support number has not been configured yet. Please send a support ticket.']
+});
