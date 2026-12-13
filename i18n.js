@@ -734,7 +734,7 @@ addI18N({
   mod_help_support: ['مدد اور رابطہ', 'Help & Support'],
   hs_title: ['مدد اور رابطہ', 'Help & Support'],
   hs_sub: ['رہنمائی حاصل کریں یا سپورٹ ٹیم سے رابطہ کریں۔', 'Find guidance or contact the support team.'],
-  hs_contact: ['سپورٹ سے رابطہ', 'Contact Support'],
+  hs_contact: ['رابطہ سپورٹ', 'Contact Support'],
   hs_tickets: ['میری سپورٹ درخواستیں', 'My Support Tickets'],
   hs_guides: ['ہیلپ سینٹر', 'Help Center'],
   hs_whatsapp: ['واٹس ایپ سپورٹ', 'WhatsApp Support'],
@@ -751,7 +751,10 @@ addI18N({
 
 // ── Help & Support distinct destinations ──
 addI18N({
-  hs_support: ['سپورٹ ان باکس اور درخواستیں', 'Support Inbox & Tickets'],
+  hs_support: ['سپورٹ اور فیڈبیک', 'Support & Feedback'],
+  hs_support_sub: ['اپنی درخواستیں دیکھیں، مسئلہ رپورٹ کریں یا نئی سہولت تجویز کریں۔', 'View your tickets, report a problem or suggest a feature.'],
+  hs_inbox: ['میری سپورٹ درخواستیں دیکھیں', 'View my support tickets'],
+  hs_contact_sub: ['واٹس ایپ یا فون کال کے ذریعے سپورٹ ٹیم سے رابطہ کریں۔', 'Contact support by WhatsApp or phone call.'],
   hs_topic_account_sub: ['لاگ اِن، پاس ورڈ، پروفائل اور اکاؤنٹ کی رہنمائی', 'Guidance for login, password, profile and account'],
   hs_topic_sync_sub: ['سنک کی حالت دیکھیں، دستی سنک چلائیں اور بیک اپ کی رہنمائی حاصل کریں۔', 'Check sync status, run a manual sync and read backup guidance.'],
   hs_current_plan: ['موجودہ پلان', 'Current plan'],
