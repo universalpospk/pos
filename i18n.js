@@ -748,3 +748,18 @@ addI18N({
   hs_about: ['یونیورسل POS کے بارے میں', 'About Universal POS'],
   hs_no_phone: ['سپورٹ نمبر ابھی سیٹ نہیں کیا گیا۔ سپورٹ درخواست بھیجیں۔', 'A support number has not been configured yet. Please send a support ticket.']
 });
+
+// ── Help & Support distinct destinations ──
+addI18N({
+  hs_support: ['سپورٹ ان باکس اور درخواستیں', 'Support Inbox & Tickets'],
+  hs_topic_account_sub: ['لاگ اِن، پاس ورڈ، پروفائل اور اکاؤنٹ کی رہنمائی', 'Guidance for login, password, profile and account'],
+  hs_topic_sync_sub: ['سنک کی حالت دیکھیں، دستی سنک چلائیں اور بیک اپ کی رہنمائی حاصل کریں۔', 'Check sync status, run a manual sync and read backup guidance.'],
+  hs_current_plan: ['موجودہ پلان', 'Current plan'],
+  hs_expiry: ['میعاد ختم ہونے کی تاریخ', 'Expiry date'],
+  hs_product_limit: ['پروڈکٹس کی حد', 'Product limit'],
+  hs_bill_limit: ['بلز کی حد', 'Bill limit'],
+  hs_user_limit: ['صارفین کی حد', 'User limit'],
+  hs_unlimited: ['لامحدود', 'Unlimited'],
+  hs_plan_note: ['پلان کی قیمت اور مکمل موازنہ سپورٹ سے تصدیق کریں؛ یہاں آپ کے اکاؤنٹ پر لاگو پلان اور دستیاب حد دکھائی جاتی ہے۔', 'Confirm plan pricing and full comparisons with support; this screen shows the plan and limits currently applied to your account.'],
+  hs_ask_upgrade: ['پلان کی تفصیل یا اپ گریڈ پوچھیں', 'Ask about plans or upgrade']
+});
