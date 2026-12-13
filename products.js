@@ -170,12 +170,12 @@ onUI('click', 30, ev => {
 
 onUI('change', 30, ev => {
   const el = ev.target;
+  if (el.id === 'stock-history-search') { S.stockHistQuery = el.value; renderStockHistory(); return true; }
   if (el.id === 'stock-history-from') { S.stockHistFrom = el.value; renderStockHistory(); return true; }
   if (el.id === 'stock-history-to') { S.stockHistTo = el.value; renderStockHistory(); return true; }
 });
 
 onUI('input', 30, ev => {
   const el = ev.target;
-  if (el.id === 'stock-history-search') { S.stockHistQuery = el.value; renderStockHistory(); return true; }
   if (el.id === 'prod-search') { clearTimeout(searchTimer); searchTimer = setTimeout(() => { S.productQuery = el.value; S.productPage = 0; renderProducts(); }, 200); return true; }
 });
