@@ -4,14 +4,16 @@
 const PAY_PAGE = 40;
 
 function canViewPayments() {
-  return !!(S.session && ((typeof canViewCustomers === 'function' && canViewCustomers()) ||
-    (typeof canPurchase === 'function' && canPurchase())));
+  const customerAccess = typeof planAllows !== 'function' || planAllows('customers');
+  const supplierAccess = typeof planAllows !== 'function' || planAllows('purchases');
+  return !!(S.session && ((customerAccess && typeof canViewCustomers === 'function' && canViewCustomers()) ||
+    (supplierAccess && typeof canPurchase === 'function' && canPurchase())));
 }
 function canCreateCustomerReceipt() {
-  return !!(typeof canManageCustomers === 'function' && canManageCustomers());
+  return !!((typeof planAllows !== 'function' || planAllows('customers')) && typeof canManageCustomers === 'function' && canManageCustomers());
 }
 function canCreateSupplierPayment() {
-  return !!(typeof canManageSuppliers === 'function' && canManageSuppliers());
+  return !!((typeof planAllows !== 'function' || planAllows('purchases')) && typeof canManageSuppliers === 'function' && canManageSuppliers());
 }
 function paymentDirection(p) {
   if (p.source === 'sale') return 'in';
@@ -79,9 +81,9 @@ async function renderPayments(append = false) {
       <h2 class="grow u-m-0">${t('payments_title')}</h2>
       ${(canCreateCustomerReceipt() || canCreateSupplierPayment()) ? `<button class="btn" id="btn-new-payment" type="button">${ic('plus', 18)} ${t('payment_new')}</button>` : ''}
     </div>
-    <div class="grid2 u-mb-10">
-      <div class="udcard"><div class="udic">${ic('arrow-down-left', 22)}</div><div class="grow"><div class="muted">${t('payment_in_total')}</div><div class="big">${money(incoming)}</div></div></div>
-      <div class="udcard pay"><div class="udic">${ic('arrow-up-right', 22)}</div><div class="grow"><div class="muted">${t('payment_out_total')}</div><div class="big">${money(outgoing)}</div></div></div>
+    <div class="row u-mb-10">
+      <div class="udcard grow"><div class="udic">${ic('arrow-down-left', 22)}</div><div class="grow"><div class="muted">${t('payment_in_total')}</div><div class="big">${money(incoming)}</div></div></div>
+      <div class="udcard pay grow"><div class="udic">${ic('arrow-up-right', 22)}</div><div class="grow"><div class="muted">${t('payment_out_total')}</div><div class="big">${money(outgoing)}</div></div></div>
     </div>
     <div class="seg u-mb-10">
       <button type="button" data-payfilter="all" class="${filter === 'all' ? 'on' : ''}">${t('payment_all')}</button>
@@ -100,7 +102,7 @@ async function renderPayments(append = false) {
           <span class="lic">${ic(isIn ? 'arrow-down-left' : isOut ? 'arrow-up-right' : 'wallet', 18)}</span>
           <div class="grow"><b>${esc(party)}</b><div class="muted">${esc(fmtDate(p.created_at))} · ${label}${source ? ' · ' + source : ''}</div>
             <div class="muted">${esc(p.note || '')}${p.method ? ' · ' + esc(paymentMethodLabel(p.method)) : ''}</div></div>
-          <div class="lamt"><b class="${isIn ? 'adv-t' : isOut ? 'owe-t' : ''}">${isIn ? '+' : isOut ? '−' : ''}${money(p.amount)}</b></div>
+          <div class="lamt"><b class="${isIn ? 'bal adv' : isOut ? 'owe-t' : ''}">${isIn ? '+' : isOut ? '−' : ''}${money(p.amount)}</b></div>
         </div>`;
       }).join('') : `<div class="muted u-ta-center u-p-24">${t('payment_no_records')}</div>`}
     </div>
