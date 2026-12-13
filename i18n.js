@@ -701,3 +701,29 @@ addI18N({
   sa_open: ['سپر ایڈمن پینل کھولیں', 'Open Super Admin panel'],
   sa_shop_blocked: ['آپ کی دکان معطل، آرکائیو یا میعاد ختم ہے۔ رابطہ کریں۔', 'Your shop is suspended, archived or expired. Please contact support.']
 });
+
+
+// ── Unified payments register ──
+addI18N({
+  mod_payments: ['ادائیگیاں', 'Payments'],
+  payments_title: ['ادائیگیوں کا ریکارڈ', 'Payments register'],
+  payment_new: ['نئی ادائیگی درج کریں', 'Record payment'],
+  payment_all: ['تمام', 'All'],
+  payment_in: ['وصولی', 'Money in'],
+  payment_out: ['ادائیگی', 'Money out'],
+  payment_adjustments: ['کھاتے کی درستی', 'Adjustments'],
+  payment_in_total: ['کل وصولی', 'Total received'],
+  payment_out_total: ['کل ادائیگی', 'Total paid'],
+  payment_party_type: ['کس کا حساب؟', 'Party type'],
+  payment_customer: ['کسٹمر سے وصولی', 'Customer receipt'],
+  payment_supplier: ['سپلائر کو ادائیگی', 'Supplier payment'],
+  payment_select_party: ['کسٹمر / سپلائر منتخب کریں', 'Select customer / supplier'],
+  payment_method: ['ادائیگی کا طریقہ', 'Payment method'],
+  payment_note: ['حوالہ / نوٹ', 'Reference / note'],
+  payment_search: ['نام، نوٹ یا طریقہ تلاش کریں', 'Search name, note or method'],
+  payment_no_records: ['ابھی کوئی ادائیگی موجود نہیں', 'No payment records yet'],
+  payment_walkin: ['واک اِن کسٹمر', 'Walk-in customer'],
+  payment_cash_purchase: ['نقد خریداری', 'Cash purchase'],
+  payment_bill: ['فروخت کے بل کی وصولی', 'Sale bill payment'],
+  payment_purchase: ['خریداری کی ادائیگی', 'Purchase payment']
+});
