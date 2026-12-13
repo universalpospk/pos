@@ -341,12 +341,13 @@ async function showApp() {
     $('chip-fail').hidden = !f; $('chip-fail').innerHTML = `${ic('x', 12)} ${f}`; } }, 5000);
 }
 
-const TAB_TITLE = { home: null, bill: 'tab_bill', products: 'tab_products', 'stock-history': 'stock_history', sales: 'tab_sales', customers: 'customers', purchases: 'mod_purchases', expenses: 'mod_expenses', reports: 'mod_reports', settings: 'tab_settings' };
-const VIEWS = ['home', 'bill', 'products', 'stock-history', 'sales', 'customers', 'purchases', 'expenses', 'reports', 'settings'];
+const TAB_TITLE = { home: null, bill: 'tab_bill', products: 'tab_products', 'stock-history': 'stock_history', sales: 'tab_sales', customers: 'customers', purchases: 'mod_purchases', expenses: 'mod_expenses', reports: 'mod_reports', settings: 'tab_settings', payments: 'mod_payments' };
+const VIEWS = ['home', 'bill', 'products', 'stock-history', 'sales', 'customers', 'purchases', 'expenses', 'reports', 'settings', 'payments'];
 function switchTab(tab) {
   const FEAT = { customers: 'customers', purchases: 'purchases', expenses: 'expenses', reports: 'reports' };
   if (FEAT[tab] && typeof planAllows === 'function' && !planAllows(FEAT[tab])) return toast(t('feat_off'), 4000);
   if (tab === 'purchases' && !canPurchase()) return toast(t('owner_mgr_only'), 3000);
+  if (tab === 'payments' && !canViewPayments()) return toast(t('owner_mgr_only'), 3000);
   if ((tab === 'products' || tab === 'stock-history') && !canViewProducts()) return toast(t('owner_mgr_only'), 3000);
   if (tab === 'customers' && !canViewCustomers()) return toast(t('owner_mgr_only'), 3000);
   if (typeof actLog === 'function') actLog('s', 'tab:' + tab);
@@ -363,6 +364,7 @@ function switchTab(tab) {
   if (tab === 'sales') { S.salesPage = 0; renderSales(); }
   if (tab === 'customers') { S.custPage = 0; renderCustomers(); }
   if (tab === 'purchases') { S.purPage = 0; S.supPage = 0; renderPurchases(); }
+  if (tab === 'payments') { S.payPage = 0; renderPayments(); }
   if (tab === 'expenses') renderExpenses();
   if (tab === 'reports') renderReports();
   if (tab === 'settings') renderSettings();
