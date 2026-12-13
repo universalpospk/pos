@@ -1,6 +1,8 @@
 const DRIVE_RESTORE_SOURCE_SHOP_ID = '083a2578-aa4b-4841-a67d-9998347db655';
+const DRIVE_RESTORE_TEST_SHOP_ID = 'fff68c42-53b2-4b23-9c2e-a06801d7493f';
 function driveSourceShopId() {
-  return S.session?.shop_name === 'TEST - Backup Restore - DO NOT USE'
+  // Match the exact internal TEST shop ID; session display-name fields vary by login path.
+  return S.session?.shop_id === DRIVE_RESTORE_TEST_SHOP_ID
     ? DRIVE_RESTORE_SOURCE_SHOP_ID
     : S.session?.shop_id;
 }
