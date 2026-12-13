@@ -257,7 +257,12 @@ async function doLogin(e) {
     // blocked shops (suspended / archived / expired) and deactivated members can't log in; Super Admin is never blocked
     // Expiry does not block login: users retain read-only access to their saved data; subState() blocks new bills after the 3-day grace period.
     const okShop = r => r.active !== false && r.shops && !r.shops.suspended && !r.shops.archived && (r.shops.approval || 'approved') === 'approved';
-    const rows = isAdm ? all : all.filter(okShop);
+    // Keep internal TEST restore fixtures out of this owner's normal shop chooser.
+    // Membership rows and shop data remain untouched and visible in Super Admin > Test Shops.
+    const hideInternalTests = user.id === '55725830-d789-4f35-95a4-620c588d7053';
+    const rows = (isAdm ? all : all.filter(okShop)).filter(r =>
+      !hideInternalTests || !/^TEST(?:[\s-]|$)/i.test((r.shops && r.shops.name) || '')
+    );
     if (!rows.length) {
       try { await sb.auth.signOut(); } catch (x) {}
       const ap = all.map(r => r.shops && r.shops.approval);   // a sign-up still waiting / refused gets its own message
