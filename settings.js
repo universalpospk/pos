@@ -143,7 +143,8 @@ async function renderSettings() {
       ${nFail ? `<button class="btn secondary block u-mt-8" id="btn-sync-retry">${t('sync_retry')}</button>` : ''}
       <button class="btn secondary block u-mt-8" id="btn-import">${ic('download', 18)} ${t('import_data')}</button><input type="file" id="import-file" accept=".json,application/json" hidden>` : '')
     + `<button class="btn secondary block u-mt-8" id="btn-export">${ic('download', 18)} ${t('export_data')}</button>`;
-  const driveBackup = (live && own) ? `<div class="u-mt-12" style="border:1px solid var(--line);border-radius:12px;padding:12px"><b>Google Drive Backup</b><div class="muted u-mt-6" id="drive-backup-status">Google Drive status loading…</div><button class="btn block u-mt-8" id="btn-drive-connect">Connect / Refresh Google Drive</button><button class="btn secondary block u-mt-8" id="btn-drive-verify">Verify Backup</button><button class="btn secondary block u-mt-8" id="btn-drive-restore">Restore to TEST shop</button><div class="muted u-mt-6">Restore پہلے صرف الگ خالی TEST دکان میں آزمائشی طور پر ہوگا؛ اصل دکان محفوظ رہے گی۔</div><div class="muted u-mt-6">روزانہ خودکار بیک اَپ؛ آخری 30 دن محفوظ رکھے جائیں گے۔</div></div>` : '';
+  const canRestoreToTest = S.session?.shop_id === DRIVE_RESTORE_TEST_SHOP_ID;
+  const driveBackup = (live && own) ? `<div class="u-mt-12" style="border:1px solid var(--line);border-radius:12px;padding:12px"><b>Google Drive Backup</b><div class="muted u-mt-6" id="drive-backup-status">Google Drive status loading…</div><button class="btn block u-mt-8" id="btn-drive-connect">Connect / Refresh Google Drive</button><button class="btn secondary block u-mt-8" id="btn-drive-verify">Verify Backup</button>${canRestoreToTest ? `<button class="btn secondary block u-mt-8" id="btn-drive-restore">Restore to TEST shop</button><div class="muted u-mt-6">یہ اختیار صرف اندرونی ٹیسٹنگ اکاؤنٹ کے لیے ہے۔</div>` : ''}<div class="muted u-mt-6">روزانہ خودکار بیک اَپ؛ آخری 30 دن محفوظ رکھے جائیں گے۔</div></div>` : '';
 
   const warnDot = (live && (nFail || nConf || (syncDaysLeft() !== null && syncDaysLeft() <= 7))) ? ' <span class="bal owe">!</span>' : '';
   // Settings = a profile card + grouped list rows. A row opens its own sheet (same fields and ids as before, so every handler still works).
@@ -351,7 +352,7 @@ onUI('click', 70, async ev => {
     return true;
   }
   if (el.closest('#btn-drive-restore')) {
-    if (!isOwner()) { toast(t('owner_only'), 3000); return true; }
+    if (!isOwner() || S.session?.shop_id !== DRIVE_RESTORE_TEST_SHOP_ID) { toast(t('owner_only'), 3000); return true; }
     const b=el.closest('#btn-drive-restore'); b.disabled=true; b.textContent='Checking backup…';
     try { const r=await driveRestoreCall('preview'); showDriveRestorePreview(r); }
     catch(e) { toast(e.message||'Restore preview failed',6000); }
@@ -359,6 +360,7 @@ onUI('click', 70, async ev => {
     return true;
   }
   if (el.closest('#btn-drive-restore-confirm')) {
+    if (!isOwner() || S.session?.shop_id !== DRIVE_RESTORE_TEST_SHOP_ID) { toast(t('owner_only'), 3000); closeModal(); return true; }
     const b=el.closest('#btn-drive-restore-confirm'); b.disabled=true; b.textContent='Restoring…';
     try {
       const r=await driveRestoreCall('restore',{confirm:'RESTORE TEST SHOP'});
