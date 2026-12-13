@@ -110,8 +110,10 @@ async function renderStockHistory() {
       <div class="row u-mt-8"><div class="grow"><label>${t('date_from')}</label><input id="stock-history-from" type="date" value="${esc(S.stockHistFrom || '')}"></div><div class="grow"><label>${t('date_to')}</label><input id="stock-history-to" type="date" value="${esc(S.stockHistTo || '')}"></div></div>
     </div><div id="stock-history-list" class="u-mt-8"><div class="muted u-ta-center u-p-12">${t('loading')}</div></div><div id="stock-history-more"></div>`;
   try {
+    const fromDate = S.stockHistFrom ? new Date(S.stockHistFrom + 'T00:00:00').toISOString() : Dexie.minKey;
+    const toDate = S.stockHistTo ? new Date(S.stockHistTo + 'T23:59:59.999').toISOString() : Dexie.maxKey;
     const movements = await db.stock_movements.where('[shop_id+created_at]')
-      .between([shopId, Dexie.minKey], [shopId, Dexie.maxKey]).reverse().limit(limit).toArray();
+      .between([shopId, fromDate], [shopId, toDate]).reverse().limit(limit).toArray();
     const ids = [...new Set(movements.map(m => m.product_id).filter(Boolean))];
     const products = await Promise.all(ids.map(id => db.products.get(id)));
     const names = Object.fromEntries(products.filter(Boolean).map(p => [p.id, LANG === 'ur' && p.name_ur ? p.name_ur : p.name]));
