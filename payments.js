@@ -21,7 +21,7 @@ function paymentDirection(p) {
   return 'adjustment';
 }
 function paymentMethodLabel(method) {
-  const keys = { cash: 'pm_cash', jazzcash: 'pm_jazz', easypaisa: 'pm_easy', card: 'pm_card', bank: 'pm_bank', mixed: 'pm_mixed' };
+  const keys = { cash: 'pm_cash', jazzcash: 'pm_jazz', easypaisa: 'pm_easy', card: 'pm_card', bank: 'pm_bank', mixed: 'pm_mixed', split: 'pm_mixed' };
   return keys[method] ? t(keys[method]) : (method || '—');
 }
 async function collectPaymentRows() {
@@ -72,6 +72,8 @@ async function renderPayments(append = false) {
     return (name + ' ' + (p.note || '') + ' ' + (p.method || '')).toLowerCase().includes(query);
   });
   const page = S.payPage || 0, shown = visible.slice(0, (page + 1) * PAY_PAGE);
+  const restoreSearch = document.activeElement && document.activeElement.id === 'pay-search';
+  const searchPos = restoreSearch ? document.activeElement.selectionStart : null;
   v.innerHTML = `
     <div class="row u-mb-10">
       <h2 class="grow u-m-0">${t('payments_title')}</h2>
@@ -103,6 +105,7 @@ async function renderPayments(append = false) {
       }).join('') : `<div class="muted u-ta-center u-p-24">${t('payment_no_records')}</div>`}
     </div>
     ${visible.length > shown.length ? `<button class="btn secondary block u-mt-10" id="btn-more-payments">${t('more')}</button>` : ''}`;
+  if (restoreSearch) { const input = $('pay-search'); if (input) { input.focus(); try { input.setSelectionRange(searchPos, searchPos); } catch (e) {} } }
 }
 async function openNewPaymentForm() {
   const canIn = canCreateCustomerReceipt(), canOut = canCreateSupplierPayment();
