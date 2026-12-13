@@ -7,6 +7,45 @@ async function driveBackupCall(action) {
   if (!response.ok || result.error) throw new Error(result.error || ('Drive request failed: '+response.status));
   return result;
 }
+
+async function driveRestoreCall(action, extra={}) {
+  if (!S.session || !S.session.shop_id || !S.sb) throw new Error('Please sign in as the source shop owner.');
+  const { data, error } = await S.sb.auth.getSession();
+  if (error || !data.session?.access_token) throw new Error('Login session expired. Please sign in again.');
+  const response = await fetch(POS_CONFIG.SUPABASE_URL + '/functions/v1/drive-restore', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':POS_CONFIG.SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token},
+    body:JSON.stringify({action,source_shop_id:S.session.shop_id,...extra})
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.error) throw new Error(result.error || ('Restore request failed: '+response.status));
+  return result;
+}
+function showDriveRestorePreview(r) {
+  const rows=Object.entries(r.counts||{}).map(([name,count])=>`<tr><td style="padding:5px 3px;border-bottom:1px solid var(--line)"><code>${esc(name)}</code></td><td style="padding:5px 3px;text-align:end">${count}</td></tr>`).join('');
+  openModal(`<h2 class="u-mt-0">Restore backup to TEST shop</h2>
+    <div class="good u-mb-10"><b>بیک اَپ دستیاب ہے۔ اصل دکان تبدیل نہیں ہوگی۔</b></div>
+    <div class="muted">Source: <b>${esc(r.source_shop||'')}</b></div>
+    <div class="muted">Target: <b>${esc(r.target_shop||'')}</b></div>
+    <div class="muted">Backup: <bdi dir="ltr">${esc(r.backup_file||'')}</bdi></div>
+    <div class="muted">Date: ${r.backup_created_at?new Date(r.backup_created_at).toLocaleString():'—'}</div>
+    <div class="muted u-mt-8">بحال کیے جانے والے کاروباری ریکارڈز: ${r.total_rows||0}</div>
+    <div style="max-height:220px;overflow:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tbody>${rows}</tbody></table></div>
+    <div class="warn u-mt-10">صرف خالی TEST دکان میں بحالی ہوگی۔ اصل دکان، ممبرشپ، ادائیگیوں اور اکاؤنٹ ہسٹری کو نہیں چھیڑا جائے گا۔</div>
+    <button class="btn block u-mt-12" id="btn-drive-restore-confirm">Confirm Restore to TEST</button>
+    <button class="btn secondary block u-mt-8" data-close>Cancel</button>`);
+}
+function showDriveRestoreResult(r) {
+  const rows=Object.entries(r.counts||{}).map(([name,count])=>`<tr><td style="padding:5px 3px;border-bottom:1px solid var(--line)"><code>${esc(name)}</code></td><td style="padding:5px 3px;text-align:end">${count}</td></tr>`).join('');
+  openModal(`<h2 class="u-mt-0">Restore result</h2>
+    <div class="good"><b>TEST دکان میں بحالی کامیاب ہوگئی</b></div>
+    <div class="muted u-mt-8">Target: ${esc(r.target_shop||'')}</div>
+    <div class="muted">Backup: <bdi dir="ltr">${esc(r.backup_file||'')}</bdi></div>
+    <div class="muted">کل بحال ریکارڈز: ${r.total_rows||0}</div>
+    <div style="max-height:260px;overflow:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tbody>${rows}</tbody></table></div>
+    <div class="good u-mt-10">ڈیٹابیس سے دوبارہ گنتی کرکے تصدیق بھی ہوگئی۔</div>
+    <button class="btn secondary block u-mt-12" data-close>بند کریں</button>`);
+}
 async function driveBackupStatus() {
   const el=document.getElementById('drive-backup-status'); if(!el || !isOwner() || window.POS_DEMO) return;
   el.textContent='Google Drive status loading…';
@@ -95,7 +134,7 @@ async function renderSettings() {
       ${nFail ? `<button class="btn secondary block u-mt-8" id="btn-sync-retry">${t('sync_retry')}</button>` : ''}
       <button class="btn secondary block u-mt-8" id="btn-import">${ic('download', 18)} ${t('import_data')}</button><input type="file" id="import-file" accept=".json,application/json" hidden>` : '')
     + `<button class="btn secondary block u-mt-8" id="btn-export">${ic('download', 18)} ${t('export_data')}</button>`;
-  const driveBackup = (live && own) ? `<div class="u-mt-12" style="border:1px solid var(--line);border-radius:12px;padding:12px"><b>Google Drive Backup</b><div class="muted u-mt-6" id="drive-backup-status">Google Drive status loading…</div><button class="btn block u-mt-8" id="btn-drive-connect">Connect / Refresh Google Drive</button><button class="btn secondary block u-mt-8" id="btn-drive-verify">Verify Backup</button><div class="muted u-mt-6">روزانہ خودکار بیک اَپ؛ آخری 30 دن محفوظ رکھے جائیں گے۔</div></div>` : '';
+  const driveBackup = (live && own) ? `<div class="u-mt-12" style="border:1px solid var(--line);border-radius:12px;padding:12px"><b>Google Drive Backup</b><div class="muted u-mt-6" id="drive-backup-status">Google Drive status loading…</div><button class="btn block u-mt-8" id="btn-drive-connect">Connect / Refresh Google Drive</button><button class="btn secondary block u-mt-8" id="btn-drive-verify">Verify Backup</button><button class="btn secondary block u-mt-8" id="btn-drive-restore">Restore to TEST shop</button><div class="muted u-mt-6">Restore پہلے صرف الگ خالی TEST دکان میں آزمائشی طور پر ہوگا؛ اصل دکان محفوظ رہے گی۔</div><div class="muted u-mt-6">روزانہ خودکار بیک اَپ؛ آخری 30 دن محفوظ رکھے جائیں گے۔</div></div>` : '';
 
   const warnDot = (live && (nFail || nConf || (syncDaysLeft() !== null && syncDaysLeft() <= 7))) ? ' <span class="bal owe">!</span>' : '';
   // Settings = a profile card + grouped list rows. A row opens its own sheet (same fields and ids as before, so every handler still works).
@@ -300,6 +339,25 @@ onUI('click', 70, async ev => {
     try { const r=await driveBackupCall('verify'); showDriveBackupVerification(r); }
     catch(e) { toast(e.message||'Backup verification failed',5000); }
     finally { if(b.isConnected){b.disabled=false;b.textContent='Verify Backup';} }
+    return true;
+  }
+  if (el.closest('#btn-drive-restore')) {
+    if (!isOwner()) { toast(t('owner_only'), 3000); return true; }
+    const b=el.closest('#btn-drive-restore'); b.disabled=true; b.textContent='Checking backup…';
+    try { const r=await driveRestoreCall('preview'); showDriveRestorePreview(r); }
+    catch(e) { toast(e.message||'Restore preview failed',6000); }
+    finally { if(b.isConnected){b.disabled=false;b.textContent='Restore to TEST shop';} }
+    return true;
+  }
+  if (el.closest('#btn-drive-restore-confirm')) {
+    const b=el.closest('#btn-drive-restore-confirm'); b.disabled=true; b.textContent='Restoring…';
+    try {
+      const r=await driveRestoreCall('restore',{confirm:'RESTORE TEST SHOP'});
+      showDriveRestoreResult(r);
+    } catch(e) {
+      toast(e.message||'Restore failed',7000);
+      b.disabled=false; b.textContent='Confirm Restore to TEST';
+    }
     return true;
   }
   if (el.closest('#btn-sync-now')) { toast(t('sync_running')); const r = await syncRun(); syncUi(); if (r && r.offline) toast(t('offline')); renderSettings(); return true; }
