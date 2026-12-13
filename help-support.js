@@ -1,10 +1,9 @@
 // Universal POS — Help & Support hub. Every card has a distinct destination or action.
 function renderHelpSupport() {
   const cards = [
-    ['support','chat','hs_support'],
-    ['guides','book','hs_guides'],
     ['contact','phone','hs_contact'],
     ['support','chat','hs_support'],
+    ['guides','book','hs_guides'],
     ['account','user','hs_account'],
     ['sync','wifi','hs_sync'],
     ['plan','wallet','hs_plan'],
