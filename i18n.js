@@ -365,6 +365,26 @@ addI18N({
   rp_cash_note: ['منافع = فروخت − مال کی لاگت − اخراجات', 'Profit = sales − cost of goods − expenses']
 });
 
+// ── Stock movement history
+addI18N({
+  stock_history: ['اسٹاک ہسٹری', 'Stock History'],
+  stock_history_search: ['پروڈکٹ، وجہ یا نوٹ تلاش کریں', 'Search product, reason or note'],
+  stock_history_empty: ['اس مدت میں کوئی اسٹاک تبدیلی نہیں ملی', 'No stock movements found for this period'],
+  stock_after: ['باقی اسٹاک', 'Balance after'],
+  stock_reason_opening: ['ابتدائی اسٹاک', 'Opening stock'],
+  stock_reason_purchase: ['خریداری', 'Purchase'],
+  stock_reason_sale: ['فروخت', 'Sale'],
+  stock_reason_return: ['فروخت کی واپسی', 'Sale return'],
+  stock_reason_cancel: ['بل منسوخ / واپسی', 'Sale cancelled / reversed'],
+  stock_reason_adjust: ['دستی کمی / اضافہ', 'Manual adjustment'],
+  deleted_product: ['حذف شدہ پروڈکٹ', 'Deleted product'],
+  date_from: ['شروع کی تاریخ', 'From date'],
+  date_to: ['آخری تاریخ', 'To date'],
+  load_more: ['مزید ریکارڈز دیکھیں', 'Load more'],
+  loading: ['لوڈ ہو رہا ہے…', 'Loading…'],
+  back: ['واپس', 'Back']
+});
+
 // ── Help  (was in help.js)
 addI18N({
   help_title: ['ہدایات', 'How to use'],
