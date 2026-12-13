@@ -176,7 +176,7 @@ async function renderSettings() {
     ${grp(t('sg_app'), [row('look', 'settings', t('set_sec_look'), `${c.lang === 'ur' ? 'اردو' : 'English'} · ${themeName(c.theme)}`, look), row('notif', 'bell', t('ex_notif_sec'), '', await exNotifBodyHtml())])}
     ${grp(t('sg_data'), [row('data', 'download', t('set_sec_data') + warnDot, live ? `${t('pending')}: ${nPend}` : '', data + driveBackup), account ? row('account', 'user', t('set_sec_account'), '', account) : ''])}
     ${planBody ? grp(t('sg_sub'), [row('plan', 'wallet', t('sg_plan'), planTxt, planBody)]) : ''}
-    ${grp(t('sg_help'), [act('btn-contact', 'chat', t('ct_btn'), ''), act('btn-help', 'help', t('help_btn'), ''), act('btn-about', 'help', t('ab_btn'), ''), row('legal', 'shield', t('lg_sec'), `v${LEGAL_CFG.version}`, legalListHtml(await getSetting(termsKey(), null)))])}
+    ${grp(t('sg_help'), [row('legal', 'shield', t('lg_sec'), `v${LEGAL_CFG.version}`, legalListHtml(await getSetting(termsKey(), null)))])}
     <button class="btn secondary block logoutbtn" id="btn-logout">${ic('logout', 18)} ${t('logout')}</button>
     <div class="appver">${t('app_name')} · v${APP_INFO.version}</div>`;
   if (S.setSheet && !$('modal').hidden && S.setBodies[S.setSheet]) openSettingSheet(S.setSheet);   // a re-render (language, save...) refreshes the open sheet
