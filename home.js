@@ -11,7 +11,7 @@ async function renderHome() {
     { tab: 'customers', ic: 'users', l: 'mod_customers' }, { tab: 'purchases', ic: 'truck', l: 'mod_purchases' },
     { tab: 'payments', ic: 'wallet', l: 'mod_payments' },
     { tab: 'expenses', ic: 'wallet', l: 'mod_expenses' }, { tab: 'reports', ic: 'chart', l: 'mod_reports' },
-    { tab: 'help-support', ic: 'life-buoy', l: 'mod_help_support' }
+    { tab: 'help-support', ic: 'help', l: 'mod_help_support' }
   ];
   const dateStr = new Date().toLocaleDateString(LANG === 'ur' ? 'ur-PK' : 'en-GB', { dateStyle: 'full' });
   const demoBanner = typeof demoBannerHtml === 'function' ? await demoBannerHtml() : '';
