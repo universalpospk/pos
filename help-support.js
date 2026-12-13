@@ -3,12 +3,12 @@ function renderHelpSupport() {
   const cards = [
     ['support','chat','hs_support'],
     ['guides','book','hs_guides'],
-    ['whatsapp','message-circle','hs_whatsapp'],
+    ['whatsapp','chat','hs_whatsapp'],
     ['call','phone','hs_call'],
     ['problem','alert','hs_problem'],
-    ['suggest','lightbulb','hs_suggest'],
+    ['suggest','bolt','hs_suggest'],
     ['account','user','hs_account'],
-    ['sync','refresh-cw','hs_sync'],
+    ['sync','wifi','hs_sync'],
     ['plan','wallet','hs_plan'],
     ['legal','key','hs_legal'],
     ['about','store','hs_about']
@@ -64,7 +64,7 @@ async function hsOpenSyncGuide() {
       ['سنک کے لیے انٹرنیٹ ضروری ہے۔ سنک مکمل ہونے تک ایپ کا ڈیٹا فون میں محفوظ رہتا ہے۔', 'Internet is required for sync. Until it completes, app data remains saved on this phone.']
     ]]
   ];
-  const action = !window.POS_DEMO ? `<button class="btn block u-mt-12" type="button" data-hs-sync>${ic('refresh-cw',18)} ${t('sync_now')}</button>` : '';
+  const action = !window.POS_DEMO ? `<button class="btn block u-mt-12" type="button" data-hs-sync>${ic('wifi',18)} ${t('sync_now')}</button>` : '';
   openModal(`<h2>${t('hs_sync')}</h2><div class="muted u-mb-8">${t('hs_topic_sync_sub')}</div>
     ${hsGuideHtml([syncSection[0], HELP_BACKUP])}
     ${action}<div class="u-mt-12"><button class="btn secondary block" data-close>${t('close')}</button></div>`);
@@ -80,7 +80,7 @@ async function hsRunSync(btn) {
     else if (r && r.offline) toast(t('offline'), 3500);
     else toast(t('sync_ok') + ' · ' + t('pending') + ': ' + p + ' · ' + t('sync_failed_n') + ': ' + f, 5000);
   } catch (e) { toast(t('sync_error') + ': ' + (e.message || ''), 5000); }
-  finally { btn.disabled = false; btn.innerHTML = ic('refresh-cw',18) + ' ' + t('sync_now'); }
+  finally { btn.disabled = false; btn.innerHTML = ic('wifi',18) + ' ' + t('sync_now'); }
 }
 function hsOpenPlan() {
   const s = S.session || {}, role = hsRole();
@@ -99,7 +99,7 @@ function hsOpenPlan() {
     ${limit(t('hs_bill_limit'), s.max_bills)}
     ${limit(t('hs_user_limit'), s.max_users)}
   </div><p class="muted u-mt-12">${t('hs_plan_note')}</p>
-  <button class="btn block" type="button" data-hs-upgrade>${ic('message-circle',18)} ${t('hs_ask_upgrade')}</button>
+  <button class="btn block" type="button" data-hs-upgrade>${ic('chat',18)} ${t('hs_ask_upgrade')}</button>
   <div class="u-mt-12"><button class="btn secondary block" data-close>${t('close')}</button></div>`);
 }
 async function hsOpenLegal() {
