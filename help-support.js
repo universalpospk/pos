@@ -5,8 +5,7 @@ function renderHelpSupport() {
     ['guides','book','hs_guides'],
     ['whatsapp','chat','hs_whatsapp'],
     ['call','phone','hs_call'],
-    ['problem','alert','hs_problem'],
-    ['suggest','bolt','hs_suggest'],
+    ['feedback','alert','hs_feedback'],
     ['account','user','hs_account'],
     ['sync','wifi','hs_sync'],
     ['plan','wallet','hs_plan'],
@@ -21,6 +20,12 @@ function renderHelpSupport() {
       </button>`).join('')}</div>`;
 }
 
+function hsChooseFeedback() {
+  openModal('<h2>' + t('hs_feedback') + '</h2><div class="muted u-mb-8">' + t('hs_feedback_sub') + '</div>' +
+    '<button class="btn block" type="button" data-hs-kind="problem">' + t('hs_problem') + '</button>' +
+    '<button class="btn secondary block u-mt-8" type="button" data-hs-kind="suggestion">' + t('hs_suggest') + '</button>' +
+    '<div class="u-mt-12"><button class="btn secondary block" data-close>' + t('close') + '</button></div>');
+}
 function hsRole() {
   return S.session && S.session.admin && !['owner','manager','cashier'].includes(S.session.role) ? 'superadmin' : ((S.session && S.session.role) || 'cashier');
 }
@@ -108,6 +113,8 @@ async function hsOpenLegal() {
 }
 
 document.addEventListener('click', async ev => {
+  const kindBtn = ev.target.closest('[data-hs-kind]');
+  if (kindBtn) { const kind = kindBtn.dataset.hsKind; closeModal(); return hsOpenTickets(kind); }
   const syncBtn = ev.target.closest('[data-hs-sync]');
   if (syncBtn) return hsRunSync(syncBtn);
   const upgrade = ev.target.closest('[data-hs-upgrade]');
@@ -116,8 +123,7 @@ document.addEventListener('click', async ev => {
   if (!b) return;
   const action = b.dataset.hs;
   if (action === 'support') return hsOpenTickets();
-  if (action === 'problem') return hsOpenTickets('problem');
-  if (action === 'suggest') return hsOpenTickets('suggestion');
+  if (action === 'feedback') return hsChooseFeedback();
   if (action === 'guides') return openHelp(hsRole());
   if (action === 'account') return hsOpenAccountGuide();
   if (action === 'sync') return hsOpenSyncGuide();
