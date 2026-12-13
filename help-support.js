@@ -3,9 +3,8 @@ function renderHelpSupport() {
   const cards = [
     ['support','chat','hs_support'],
     ['guides','book','hs_guides'],
-    ['whatsapp','chat','hs_whatsapp'],
-    ['call','phone','hs_call'],
-    ['feedback','alert','hs_feedback'],
+    ['contact','phone','hs_contact'],
+    ['support','chat','hs_support'],
     ['account','user','hs_account'],
     ['sync','wifi','hs_sync'],
     ['plan','wallet','hs_plan'],
@@ -21,9 +20,16 @@ function renderHelpSupport() {
 }
 
 function hsChooseFeedback() {
-  openModal('<h2>' + t('hs_feedback') + '</h2><div class="muted u-mb-8">' + t('hs_feedback_sub') + '</div>' +
-    '<button class="btn block" type="button" data-hs-kind="problem">' + t('hs_problem') + '</button>' +
+  openModal('<h2>' + t('hs_support') + '</h2><div class="muted u-mb-8">' + t('hs_support_sub') + '</div>' +
+    '<button class="btn block" type="button" data-hs-ticket="inbox">' + t('hs_inbox') + '</button>' +
+    '<button class="btn secondary block u-mt-8" type="button" data-hs-kind="problem">' + t('hs_problem') + '</button>' +
     '<button class="btn secondary block u-mt-8" type="button" data-hs-kind="suggestion">' + t('hs_suggest') + '</button>' +
+    '<div class="u-mt-12"><button class="btn secondary block" data-close>' + t('close') + '</button></div>');
+}
+function hsChooseContact() {
+  openModal('<h2>' + t('hs_contact') + '</h2><div class="muted u-mb-8">' + t('hs_contact_sub') + '</div>' +
+    '<button class="btn block" type="button" data-hs-contact="whatsapp">' + t('hs_whatsapp') + '</button>' +
+    '<button class="btn secondary block u-mt-8" type="button" data-hs-contact="call">' + t('hs_call') + '</button>' +
     '<div class="u-mt-12"><button class="btn secondary block" data-close>' + t('close') + '</button></div>');
 }
 function hsRole() {
@@ -116,6 +122,10 @@ async function hsOpenLegal() {
 document.addEventListener('click', async ev => {
   const kindBtn = ev.target.closest('[data-hs-kind]');
   if (kindBtn) { const kind = kindBtn.dataset.hsKind; closeModal(); return hsOpenTickets(kind); }
+  const ticketBtn = ev.target.closest('[data-hs-ticket]');
+  if (ticketBtn) { closeModal(); return hsOpenTickets(); }
+  const contactBtn = ev.target.closest('[data-hs-contact]');
+  if (contactBtn) { const type = contactBtn.dataset.hsContact; closeModal(); return hsOpenContactLink(type); }
   const syncBtn = ev.target.closest('[data-hs-sync]');
   if (syncBtn) return hsRunSync(syncBtn);
   const upgrade = ev.target.closest('[data-hs-upgrade]');
@@ -123,13 +133,12 @@ document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-hs]');
   if (!b) return;
   const action = b.dataset.hs;
-  if (action === 'support') return hsOpenTickets();
-  if (action === 'feedback') return hsChooseFeedback();
+  if (action === 'support') return hsChooseFeedback();
+  if (action === 'contact') return hsChooseContact();
   if (action === 'guides') return openHelp(hsRole());
   if (action === 'account') return hsOpenAccountGuide();
   if (action === 'sync') return hsOpenSyncGuide();
   if (action === 'plan') return hsOpenPlan();
-  if (action === 'call' || action === 'whatsapp') return hsOpenContactLink(action);
   if (action === 'legal') return hsOpenLegal();
   if (action === 'about') return exAbout();
 });
