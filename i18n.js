@@ -763,3 +763,9 @@ addI18N({
   hs_plan_note: ['پلان کی قیمت اور مکمل موازنہ سپورٹ سے تصدیق کریں؛ یہاں آپ کے اکاؤنٹ پر لاگو پلان اور دستیاب حد دکھائی جاتی ہے۔', 'Confirm plan pricing and full comparisons with support; this screen shows the plan and limits currently applied to your account.'],
   hs_ask_upgrade: ['پلان کی تفصیل یا اپ گریڈ پوچھیں', 'Ask about plans or upgrade']
 });
+
+// ── Combined feedback entry ──
+addI18N({
+  hs_feedback: ['مسئلہ رپورٹ / تجویز', 'Report a Problem / Suggest a Feature'],
+  hs_feedback_sub: ['منتخب کریں کہ آپ مسئلہ بتانا چاہتے ہیں یا نئی سہولت کی تجویز دینا چاہتے ہیں۔', 'Choose whether to report a problem or suggest a new feature.']
+});
