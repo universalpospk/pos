@@ -88,7 +88,7 @@ Object.assign(ICONS, {
 
 // ───────── Demo data store ─────────
 let SAD = null;
-const SAS = { tab: 'dash', q: '', filter: 'all', uq: '', bseg: 'pay', mseg: 'ann', logN: 30 };
+const SAS = { tab: 'dash', q: '', filter: 'all', scope: 'regular', uq: '', bseg: 'pay', mseg: 'ann', logN: 30 };
 const saNow = () => Date.now();
 const saIso = (off = 0) => new Date(saNow() + off * DAY).toISOString();
 const saDays = iso => Math.ceil((new Date(iso).getTime() - saNow()) / DAY);
@@ -170,6 +170,9 @@ function saLog(action, target, detail) {
 // SAD stays the in-memory working copy the UI already uses. saFetch() fills it from the server; saPush() diffs it against the
 // last-synced snapshot and writes only what changed. RLS (is_platform_admin) is the real gatekeeper; the client check is UX only.
 const SA_LIVE = () => !window.POS_DEMO;
+const SA_TEST_MARK = '[INTERNAL_TEST_SHOP]';
+function saIsTestShop(s) { return !!s && (String(s.notes || '').includes(SA_TEST_MARK) || /^test(?:[-_\\s]|$)/i.test(String(s.name || ''))); }
+function saShopNotes(s) { return String(s && s.notes || '').replace(SA_TEST_MARK, '').trim(); }
 const SA_TABLES = { plans: 'plans', shops: 'shops', users: 'shop_members', payments: 'sub_payments', audit: 'audit_log', announcements: 'announcements' };
 const SA_COLS = {
   plans: ['id', 'name', 'name_ur', 'price', 'max_users', 'max_products', 'bill_qr', 'barcodes', 'max_devices', 'max_bills', 'f_customers', 'f_purchases', 'f_expenses', 'f_reports'],
@@ -368,14 +371,18 @@ async function saNudge(list) {
 
 // ───────── Shops ─────────
 function saShopsView() {
+  const testCount = SAD.shops.filter(saIsTestShop).length;
+  const regularCount = SAD.shops.filter(s => !saIsTestShop(s)).length;
   return `<div class="row u-mb-10"><input id="sa-q" class="grow" type="search" placeholder="${t('sa_search_shop')}" autocomplete="off" value="${esc(SAS.q)}">
       <button class="btn" data-sa="shopnew" type="button">${ic('plus', 18)} ${t('sa_add_shop')}</button></div>
+    <div class="sa-chips u-mb-8"><button class="sa-chip ${SAS.scope === 'regular' ? 'on' : ''}" data-sa="testscope|regular">${LANG === 'ur' ? 'اصل دکانیں' : 'Customer shops'} (${regularCount})</button><button class="sa-chip ${SAS.scope === 'test' ? 'on' : ''}" data-sa="testscope|test">${LANG === 'ur' ? 'ٹیسٹ دکانیں' : 'Test shops'} (${testCount})</button></div>
     <div class="sa-chips">${['all', 'pending', 'active', 'trial', 'expired', 'suspended', 'archived'].map(k => `<button class="sa-chip ${SAS.filter === k ? 'on' : ''}" data-sa="filter|${k}">${t('sa_st_' + k)}</button>`).join('')}</div>
     <div id="sa-list"></div>`;
 }
 function saShopsList() {
   const q = SAS.q.trim().toLowerCase(), box = $('sa-list'); if (!box) return;
   const list = SAD.shops.filter(s => {
+    if (SAS.scope === 'test' ? !saIsTestShop(s) : saIsTestShop(s)) return false;
     const k = shopState(s);
     if (SAS.filter === 'all' ? k === 'archived' : k !== SAS.filter) return false;
     return !q || [s.name, s.owner_name, s.phone, s.city].join(' ').toLowerCase().includes(q);
@@ -405,7 +412,9 @@ async function saShopDetail(id) {
     <div class="sa-kpis"><div><b>${us.length}</b><span>${t('sa_users_n')}</span></div><div><b>${s.bills_30d}</b><span>${t('sa_bills30')}</span></div><div><b>${money(s.sales_30d)}</b><span>${t('sa_sales30')}</span></div></div>
     ${s.approval !== 'approved' ? `<div class="warn u-mb-8">${t('sa_st_' + s.approval)}<div class="row u-mt-6"><button class="btn grow" data-sa="approve|${id}">${ic('shield', 16)} ${t('sa_approve')}</button>${s.approval === 'pending' ? `<button class="btn danger" data-sa="reject|${id}">${t('sa_reject')}</button>` : ''}</div></div>` : ''}
     ${owner ? '' : `<div class="warn u-mb-8">${t('sa_no_owner')}<br><button class="btn sm u-mt-6" type="button" data-sa="mkowner|${id}">${ic('key', 16)} ${t('sa_make_owner')}</button></div>`}
-    <div class="row u-mb-8"><button class="btn grow" data-sa="renew|${id}">${ic('wallet', 18)} ${t('sa_renew')}</button>${owner ? `<button class="btn secondary" data-sa="resetpw|${owner.id}" aria-label="${t('sa_owner_pw')}" title="${t('sa_owner_pw')}">${ic('key', 18)}</button>` : ''}<button class="btn secondary" data-sa="shopedit|${id}" aria-label="${t('edit_product')}">${ic('edit', 18)}</button></div>
+    ${saIsTestShop(s) ? `<div class="muted u-mb-8">${LANG === 'ur' ? 'یہ اندرونی ٹیسٹ دکان ہے؛ عام صارفین کی فہرست سے الگ رکھی گئی ہے۔' : 'Internal test shop — kept separate from customer shops.'}</div>` : ''}
+     <div class="row u-mb-8"><button class="btn secondary grow" data-sa="testtoggle|${id}">${ic('flask-conical',16)} ${saIsTestShop(s) ? (LANG === 'ur' ? 'ٹیسٹ فہرست سے نکالیں' : 'Remove test label') : (LANG === 'ur' ? 'ٹیسٹ دکان قرار دیں' : 'Mark as test shop')}</button></div>
+     <div class="row u-mb-8"><button class="btn grow" data-sa="renew|${id}">${ic('wallet', 18)} ${t('sa_renew')}</button>${owner ? `<button class="btn secondary" data-sa="resetpw|${owner.id}" aria-label="${t('sa_owner_pw')}" title="${t('sa_owner_pw')}">${ic('key', 18)}</button>` : ''}<button class="btn secondary" data-sa="shopedit|${id}" aria-label="${t('edit_product')}">${ic('edit', 18)}</button></div>
     <div class="row u-mb-8">
       <button class="btn ${s.suspended ? 'secondary' : 'danger'} grow" data-sa="toggle|${id}">${s.suspended ? t('sa_activate') : t('sa_suspend')}</button>
       <button class="btn secondary grow" data-sa="archive|${id}">${s.archived ? t('sa_restore') : t('sa_archive')}</button>
@@ -479,7 +488,7 @@ function saShopForm(id) {
       <div class="grow"><label>${t('sa_city')}</label><input name="city" value="${esc(s.city)}"></div></div>
     <label>${t('sa_plan')}</label><select name="plan_id">${d.plans.map(p => `<option value="${p.id}" ${p.id === s.plan_id ? 'selected' : ''}>${esc(saPlanName(p))} — ${money(p.price)}</option>`).join('')}</select>
     ${id ? '' : `<label><input type="checkbox" name="trial" checked class="u-w-auto u-minh-0"> ${saFill(t('sa_start_trial'), { n: d.settings.trial_days })}</label>`}
-    <label>${t('note')}</label><input name="notes" value="${esc(s.notes)}">
+    <label>${t('note')}</label><input name="notes" value="${esc(saShopNotes(s))}">
     <div class="row u-mt-14"><button class="btn grow" type="submit">${t('save')}</button><button class="btn secondary" type="button" data-close>${t('cancel')}</button></div></form>`);
   $('sa-form').onsubmit = ev => {
     ev.preventDefault();
@@ -487,7 +496,7 @@ function saShopForm(id) {
     const phone = saPhone(f.phone);
     if (!id && d.users.some(u => saPhone(u.phone) === phone)) return toast(t('sa_phone_used'), 3500);
     if (id) {
-      Object.assign(s, { name: f.name.trim(), owner_name: f.owner_name.trim(), phone, city: f.city.trim(), plan_id: f.plan_id, notes: f.notes.trim() });
+      Object.assign(s, { name: f.name.trim(), owner_name: f.owner_name.trim(), phone, city: f.city.trim(), plan_id: f.plan_id, notes: (f.notes.trim() + (s.notes && String(s.notes).includes(SA_TEST_MARK) ? (f.notes.trim() ? ' ' : '') + SA_TEST_MARK : '')).trim() });
       saLog('shop_edit', s.name); saSave(); closeModal(); toast(t('saved')); saRender(); return;
     }
     const trial = !!f.trial, ns = { id: uuid(), name: f.name.trim(), owner_name: f.owner_name.trim(), phone, city: f.city.trim(), plan_id: f.plan_id, trial,
@@ -861,6 +870,8 @@ const SA_ACT = {
   exit: () => exitSuperAdmin(),
   stat: k => { SAS.tab = 'shops'; SAS.filter = k; SAS.q = ''; saRender(); },
   filter: k => { SAS.filter = k; saRender(); },
+  testscope: k => { SAS.scope = k === 'test' ? 'test' : 'regular'; SAS.filter = 'all'; SAS.q = ''; saRender(); },
+  testtoggle: async id => { const s = SAD.shops.find(x => x.id === id); if (!s) return; const was = saIsTestShop(s); if (!was && !await askConfirm(LANG === 'ur' ? 'اس دکان کو ٹیسٹ فہرست میں منتقل کریں؟ یہ حذف نہیں ہوگی۔' : 'Mark this shop as an internal test shop? It will not be deleted.')) return; const note = saShopNotes(s); s.notes = (note + (was ? '' : (note ? ' ' : '') + SA_TEST_MARK)).trim(); saLog('shop_test_label', s.name, was ? 'removed' : 'marked'); const ok = await saCommit(); if (ok) { closeModal(); toast(LANG === 'ur' ? 'ٹیسٹ دکان کی درجہ بندی محفوظ ہوگئی' : 'Test shop label saved'); saRender(); } },
   shop: id => saShopDetail(id), shopnew: () => saShopForm(null), shopedit: id => saShopForm(id), renew: id => saRenewForm(id), payadd: () => saRenewForm(null),
   approve: id => {
     const s = SAD.shops.find(x => x.id === id); if (!s) return;
