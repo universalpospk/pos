@@ -1,12 +1,12 @@
 // Universal POS — Help & Support hub. Reuses the existing ticket, guide, legal and About systems.
 function renderHelpSupport() {
   const cards = [
-    ['contact','chat','hs_contact'], ['tickets','inbox','hs_tickets'],
-    ['guides','help','hs_guides'], ['whatsapp','message-circle','hs_whatsapp'],
-    ['call','phone','hs_call'], ['problem','alert-circle','hs_problem'],
-    ['suggest','lightbulb','hs_suggest'], ['account','user','hs_account'],
-    ['sync','refresh-cw','hs_sync'], ['plan','wallet','hs_plan'],
-    ['legal','shield','hs_legal'], ['about','info','hs_about']
+    ['contact','chat','hs_contact'], ['tickets','receipt','hs_tickets'],
+    ['guides','book','hs_guides'], ['whatsapp','chat','hs_whatsapp'],
+    ['call','phone','hs_call'], ['problem','alert','hs_problem'],
+    ['suggest','bolt','hs_suggest'], ['account','user','hs_account'],
+    ['sync','wifi','hs_sync'], ['plan','wallet','hs_plan'],
+    ['legal','key','hs_legal'], ['about','store','hs_about']
   ];
   $('view-help-support').innerHTML = `
     <div class="u-mb-12"><h2 class="u-m-0">${t('hs_title')}</h2><div class="muted u-mt-4">${t('hs_sub')}</div></div>
@@ -35,7 +35,7 @@ async function hsOpenContactLink(type) {
   const wa = waNumber(phone);
   if (!phone) return toast(t('hs_no_phone'), 4000);
   if (type === 'call') location.href = 'tel:' + phone;
-  else if (wa) window.open('https://wa.me/' + wa, '_blank', 'noopener');
+  else if (wa) location.href = 'https://wa.me/' + wa;
   else toast(t('hs_no_phone'), 4000);
 }
 
