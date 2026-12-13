@@ -10,11 +10,12 @@ async function renderHome() {
   const allMods = [
     { tab: 'customers', ic: 'users', l: 'mod_customers' }, { tab: 'purchases', ic: 'truck', l: 'mod_purchases' },
     { tab: 'payments', ic: 'wallet', l: 'mod_payments' },
-    { tab: 'expenses', ic: 'wallet', l: 'mod_expenses' }, { tab: 'reports', ic: 'chart', l: 'mod_reports' }
+    { tab: 'expenses', ic: 'wallet', l: 'mod_expenses' }, { tab: 'reports', ic: 'chart', l: 'mod_reports' },
+    { tab: 'help-support', ic: 'life-buoy', l: 'mod_help_support' }
   ];
   const dateStr = new Date().toLocaleDateString(LANG === 'ur' ? 'ur-PK' : 'en-GB', { dateStyle: 'full' });
   const demoBanner = typeof demoBannerHtml === 'function' ? await demoBannerHtml() : '';
-  const mods = allMods.filter(m => (typeof planAllows !== 'function' || planAllows(m.tab)) && (m.tab !== 'payments' || canViewPayments()));
+  const mods = allMods.filter(m => (m.tab === 'help-support' || typeof planAllows !== 'function' || planAllows(m.tab)) && (m.tab !== 'payments' || canViewPayments()));
   $('view-home').innerHTML = `${demoBanner}
     <div class="today"><div class="cal">${ic('calendar', 24)}</div>
       <div class="grow"><div class="muted">${esc(dateStr)}</div>
