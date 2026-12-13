@@ -5,9 +5,7 @@ function renderHelpSupport() {
     ['support','chat','hs_support'],
     ['guides','book','hs_guides'],
     ['account','user','hs_account'],
-    ['sync','wifi','hs_sync'],
     ['plan','wallet','hs_plan'],
-    ['legal','key','hs_legal'],
     ['about','store','hs_about']
   ];
   $('view-help-support').innerHTML = `
