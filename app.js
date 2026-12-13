@@ -341,8 +341,8 @@ async function showApp() {
     $('chip-fail').hidden = !f; $('chip-fail').innerHTML = `${ic('x', 12)} ${f}`; } }, 5000);
 }
 
-const TAB_TITLE = { home: null, bill: 'tab_bill', products: 'tab_products', 'stock-history': 'stock_history', sales: 'tab_sales', customers: 'customers', purchases: 'mod_purchases', expenses: 'mod_expenses', reports: 'mod_reports', settings: 'tab_settings', payments: 'mod_payments' };
-const VIEWS = ['home', 'bill', 'products', 'stock-history', 'sales', 'customers', 'purchases', 'expenses', 'reports', 'settings', 'payments'];
+const TAB_TITLE = { home: null, bill: 'tab_bill', products: 'tab_products', 'stock-history': 'stock_history', sales: 'tab_sales', customers: 'customers', purchases: 'mod_purchases', expenses: 'mod_expenses', reports: 'mod_reports', settings: 'tab_settings', payments: 'mod_payments', 'help-support': 'mod_help_support' };
+const VIEWS = ['home', 'bill', 'products', 'stock-history', 'sales', 'customers', 'purchases', 'expenses', 'reports', 'settings', 'payments', 'help-support'];
 function switchTab(tab) {
   const FEAT = { customers: 'customers', purchases: 'purchases', expenses: 'expenses', reports: 'reports' };
   if (FEAT[tab] && typeof planAllows === 'function' && !planAllows(FEAT[tab])) return toast(t('feat_off'), 4000);
@@ -368,6 +368,7 @@ function switchTab(tab) {
   if (tab === 'expenses') renderExpenses();
   if (tab === 'reports') renderReports();
   if (tab === 'settings') renderSettings();
+  if (tab === 'help-support') renderHelpSupport();
   renderBillBar();
   $('view-' + tab).scrollIntoView && document.querySelector('main').scrollTo(0, 0);
 }
