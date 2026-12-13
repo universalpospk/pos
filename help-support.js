@@ -90,7 +90,7 @@ function hsOpenPlan() {
   }
   const dl = typeof syncDaysLeft === 'function' ? syncDaysLeft() : null;
   const expiry = s.expires_at ? fmtDate(s.expires_at) : '—';
-  const limit = (label, value) => value != null && value !== '' ? `<div class="pprow"><span>${label}</span><b>${Number(value) === 0 ? t('unlimited') : esc(value)}</b></div>` : '';
+  const limit = (label, value) => value != null && value !== '' ? `<div class="pprow"><span>${label}</span><b>${Number(value) === 0 ? t('hs_unlimited') : esc(value)}</b></div>` : '';
   openModal(`<h2>${t('hs_plan')}</h2><div class="ppsec">
     <div class="pprow"><span>${t('hs_current_plan')}</span><b>${esc(s.plan_name || '—')}</b></div>
     <div class="pprow"><span>${t('hs_expiry')}</span><b>${esc(expiry)}</b></div>
