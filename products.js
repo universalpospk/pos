@@ -12,6 +12,7 @@ async function renderProducts(append = false) {
       ${canEditProducts()
         ? `<div class="row u-mt-8"><button class="btn grow" id="btn-addprod">+ ${t('add_product')}</button>${typeof catalogStart === 'function' ? `<button class="btn secondary grow" id="btn-catalog">${t('cat_from')}</button>` : ''}</div>`
         : `<div class="muted u-m-6n0">${t('read_only')}</div>`}
+      <button class="btn secondary block u-mt-8" id="btn-stock-history">${ic('history',18)} ${t('stock_history')}</button>
       <div id="prod-list" class="u-mt-8"></div><div id="prod-more"></div>`;
   }
   const list = await listProducts(S.session.shop_id, S.productQuery, S.productPage, 30);
@@ -98,6 +99,50 @@ async function openProductForm(id) {
   };
 }
 
+// ───────── Stock movement history (read-only, shop-scoped) ─────────
+async function renderStockHistory() {
+  const v = $('view-stock-history'), shopId = S.session.shop_id;
+  if (!canViewProducts()) { v.innerHTML = `<div class="muted u-ta-center u-p-24">${t('owner_mgr_only')}</div>`; return; }
+  const limit = S.stockHistLimit || 200;
+  v.innerHTML = `<div class="row u-mb-10"><button class="btn secondary" id="btn-stock-history-back">← ${t('back')}</button><b class="grow">${t('stock_history')}</b></div>
+    <div class="card">
+      <input id="stock-history-search" type="search" class="u-w-full" placeholder="${t('stock_history_search')}" value="${esc(S.stockHistQuery || '')}">
+      <div class="row u-mt-8"><div class="grow"><label>${t('date_from')}</label><input id="stock-history-from" type="date" value="${esc(S.stockHistFrom || '')}"></div><div class="grow"><label>${t('date_to')}</label><input id="stock-history-to" type="date" value="${esc(S.stockHistTo || '')}"></div></div>
+    </div><div id="stock-history-list" class="u-mt-8"><div class="muted u-ta-center u-p-12">${t('loading')}</div></div><div id="stock-history-more"></div>`;
+  try {
+    const movements = await db.stock_movements.where('[shop_id+created_at]')
+      .between([shopId, Dexie.minKey], [shopId, Dexie.maxKey]).reverse().limit(limit).toArray();
+    const ids = [...new Set(movements.map(m => m.product_id).filter(Boolean))];
+    const products = await Promise.all(ids.map(id => db.products.get(id)));
+    const names = Object.fromEntries(products.filter(Boolean).map(p => [p.id, LANG === 'ur' && p.name_ur ? p.name_ur : p.name]));
+    const current = await getStocks(shopId, ids), newer = {};
+    const rows = movements.map(m => {
+      const id = m.product_id, after = (current[id] || 0) - (newer[id] || 0);
+      newer[id] = (newer[id] || 0) + (Number(m.qty_change) || 0);
+      const reason = ({opening:t('stock_reason_opening'),purchase:t('stock_reason_purchase'),sale:t('stock_reason_sale'),sale_return:t('stock_reason_return'),sale_void:t('stock_reason_cancel'),adjustment:t('stock_reason_adjust')})[m.reason] || m.reason || '—';
+      return {...m, product_label:names[id] || t('deleted_product'), balance_after:round3(after), reason_label:reason};
+    });
+    const q = String(S.stockHistQuery || '').trim().toLocaleLowerCase();
+    const from = S.stockHistFrom || '', to = S.stockHistTo || '';
+    const filtered = rows.filter(m => {
+      const day = String(m.created_at || '').slice(0,10);
+      return (!from || day >= from) && (!to || day <= to) &&
+        (!q || [m.product_label,m.note,m.reason_label,m.reason].some(x => String(x || '').toLocaleLowerCase().includes(q)));
+    });
+    $('stock-history-list').innerHTML = filtered.length ? filtered.map(m => {
+      const qty = Number(m.qty_change) || 0, positive = qty >= 0;
+      return `<div class="card u-mb-8">
+        <div class="row"><b class="grow">${esc(m.product_label)}</b><span class="muted">${fmtDate(m.created_at)}</span></div>
+        <div class="row u-mt-6"><b class="${positive ? 'good' : 'owe'}">${positive ? '+' : ''}${money(qty)}</b><span class="muted">${t('stock_after')}: <b>${money(m.balance_after)}</b></span></div>
+        <div class="muted u-mt-4">${esc(m.reason_label)}${m.note ? ' · ' + esc(m.note) : ''}</div>
+      </div>`;
+    }).join('') : `<div class="muted u-ta-center u-p-20">${t('stock_history_empty')}</div>`;
+    $('stock-history-more').innerHTML = movements.length === limit ? `<button class="btn secondary block u-mt-8" id="btn-stock-history-more">${t('load_more')}</button>` : '';
+  } catch (e) {
+    $('stock-history-list').innerHTML = `<div class="warn">${esc(e.message || t('err_generic'))}</div>`;
+  }
+}
+
 // ───────── Units: translations (the bill's unit selector is in app.js) ─────────
 
 // ───────── Variants (Stage 4): size × colour -> one product each ─────────
@@ -113,6 +158,9 @@ function variantCombos(sizes, colors) {
 // ───────── Events for this screen (dispatched by events.js) ─────────
 onUI('click', 30, ev => {
   const el = ev.target;
+  if (el.closest('#btn-stock-history')) { S.stockHistLimit = 200; switchTab('stock-history'); return true; }
+  if (el.closest('#btn-stock-history-back')) { switchTab('products'); return true; }
+  if (el.closest('#btn-stock-history-more')) { S.stockHistLimit = (S.stockHistLimit || 200) + 200; renderStockHistory(); return true; }
   if (el.closest('#btn-addprod2')) { openProductForm(null); return true; }
   if (el.closest('#btn-addprod')) { openProductForm(null); return true; }
   const adj = el.closest('[data-stock-adjust]'); if (adj) { openStockAdjustForm(adj.dataset.stockAdjust); return true; }
@@ -120,7 +168,14 @@ onUI('click', 30, ev => {
   if (el.closest('#btn-moreprod')) { S.productPage++; renderProducts(true); return true; }
 });
 
+onUI('change', 30, ev => {
+  const el = ev.target;
+  if (el.id === 'stock-history-from') { S.stockHistFrom = el.value; renderStockHistory(); return true; }
+  if (el.id === 'stock-history-to') { S.stockHistTo = el.value; renderStockHistory(); return true; }
+});
+
 onUI('input', 30, ev => {
   const el = ev.target;
+  if (el.id === 'stock-history-search') { S.stockHistQuery = el.value; renderStockHistory(); return true; }
   if (el.id === 'prod-search') { clearTimeout(searchTimer); searchTimer = setTimeout(() => { S.productQuery = el.value; S.productPage = 0; renderProducts(); }, 200); return true; }
 });
