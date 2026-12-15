@@ -128,9 +128,9 @@ async function renderSettings() {
       <label>${t('set_addr')}</label><input id="set-sa" value="${esc(c.shop_address)}" ${rdis}>
       <label>${t('set_ntn')}</label><input id="set-sn" dir="ltr" value="${esc(c.shop_tax_no)}" ${rdis}>
       <label>${t('paper_width')}</label>
-      <select id="set-paper"><option value="58" ${c.paper == 58 ? 'selected' : ''}>58 mm</option><option value="80" ${c.paper == 80 ? 'selected' : ''}>80 mm</option><option value="a4" ${c.paper === 'a4' ? 'selected' : ''}>A4</option></select>
+      <select id="set-paper"><option value="58" ${c.paper == 58 ? 'selected' : ''}>58 mm Roll / Roll Max</option><option value="80" ${c.paper == 80 ? 'selected' : ''}>80 mm Roll / Roll Max</option><option value="110" ${c.paper == 110 ? 'selected' : ''}>110 mm Roll</option><option value="a4" ${c.paper === 'a4' ? 'selected' : ''}>A4</option></select>
       <label class="u-mt-10">${t('rc_pw')}</label>
-      <select id="set-pw">${[[0, t('rc_pw_auto')], [48, '48 mm'], [52, '52 mm'], [72, '72 mm']].map(([v, l]) => `<option value="${v}" ${(+c.print_w || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select><div class="muted">${t('rc_pw_hint')}</div>
+      <select id="set-pw">${[[0, t('rc_pw_auto')], [48, '48 mm'], [52, '52 mm'], [72, '72 mm'], [104, '104 mm']].map(([v, l]) => `<option value="${v}" ${(+c.print_w || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select><div class="muted">${t('rc_pw_hint')}</div>
       ${planHasQr()
         ? `<label class="u-mt-10"><input type="checkbox" id="set-rqr" class="u-w-auto u-minh-0" ${c.receipt_qr !== false ? 'checked' : ''}> ${t('rc_qr_show')}</label>`
         : `<div class="muted u-mt-10">${ic('shield', 16)} ${t('rc_qr_locked')}</div>`}`;
