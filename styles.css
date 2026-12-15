@@ -276,6 +276,31 @@ svg.ic { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-w
   /* thermal: #receipt-print already has 2mm padding inside the page, so the receipt must fill THAT width, not be 58mm wide again (it overflowed and sat off-centre) */
   #receipt-print .rc:not(.a4) { width: 100%; box-sizing: border-box; margin: 0 auto; }
   #receipt-print .rc.a4 { width: 100%; padding: 4mm 0 0; } #receipt-print .rc::after { display: none; }
+
+  /* 58mm thermal receipt: compact spacing, crisp black text and clear totals */
+  #receipt-print .rc:not(.a4) {
+    color:#000 !important; background:#fff !important;
+    font-family:Arial,"Noto Sans Arabic","Noto Naskh Arabic",sans-serif !important;
+    font-size:12px !important; line-height:1.42 !important; font-weight:600;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  #receipt-print .rc:not(.a4) .shopname { color:#000 !important; font-size:18px !important; line-height:1.3 !important; font-weight:900 !important; }
+  #receipt-print .rc:not(.a4) .sub { color:#000 !important; font-size:10.5px !important; line-height:1.35 !important; }
+  #receipt-print .rc:not(.a4) .doc { color:#000 !important; border:1px solid #000 !important; font-size:11px !important; margin-top:3px; padding:0 8px; }
+  #receipt-print .rc:not(.a4) .sep { border-top:1px solid #000 !important; margin:4px 0 !important; }
+  #receipt-print .rc:not(.a4) .meta .kv { color:#000 !important; font-size:11px !important; margin:1px 0; }
+  #receipt-print .rc:not(.a4) .kv { gap:5px; }
+  #receipt-print .rc:not(.a4) .kv span, #receipt-print .rc:not(.a4) .q { color:#000 !important; }
+  #receipt-print .rc:not(.a4) .it { margin-top:2px !important; gap:5px; }
+  #receipt-print .rc:not(.a4) .it .n { line-height:1.4 !important; font-weight:800 !important; }
+  #receipt-print .rc:not(.a4) .q { font-size:10px !important; line-height:1.25 !important; margin:0 !important; }
+  #receipt-print .rc:not(.a4) .grand { color:#000 !important; background:#fff !important; border:1.5px solid #000 !important; border-radius:0 !important; font-size:16px !important; padding:2px 5px !important; margin:5px 0 !important; font-weight:900 !important; }
+  #receipt-print .rc:not(.a4) .sumbox { margin:0 !important; }
+  #receipt-print .rc:not(.a4) .stampwrap { margin:4px 0 1px !important; }
+  #receipt-print .rc:not(.a4) .stamp { color:#000 !important; border:1.5px solid #000 !important; transform:none !important; font-size:12px !important; }
+  #receipt-print .rc:not(.a4) .thanks { color:#000 !important; margin-top:4px !important; font-weight:900 !important; }
+  #receipt-print .rc:not(.a4) .pw, #receipt-print .rc:not(.a4) .qrcap,
+  #receipt-print .rc:not(.a4) .qrcode, #receipt-print .rc:not(.a4) .qrnote { color:#000 !important; }
 }
 .rc td.num, .rc th.num { display: table-cell; }
 .rc.a4 .sumbox { min-width: 250px; }
