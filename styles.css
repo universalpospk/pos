@@ -814,3 +814,43 @@ html[lang="ur"] .rc *:not(.cd) { letter-spacing: 0 !important; }
 #sa .sa-user-email b { display:block; width:100%; max-width:100%; min-width:0; color:var(--text); font-weight:600; direction:ltr; text-align:left; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; word-break:break-word; unicode-bidi:plaintext; user-select:text; -webkit-user-select:text; }
 #sa .custcard { align-items:flex-start; }
 #sa .custcard .grow { min-width:0; flex:1 1 0; overflow:visible; }
+
+
+/* ───── Adaptive premium thermal print system (58 / 80 / 110 mm rolls) ───── */
+@media print {
+  #receipt-print { display:block !important; overflow:visible !important; }
+  #receipt-print .rc:not(.a4) {
+    width:100% !important; max-width:none !important; min-width:0 !important;
+    box-sizing:border-box !important; overflow-wrap:anywhere;
+    color:#000 !important; background:#fff !important;
+    break-inside:auto; page-break-inside:auto;
+  }
+  #receipt-print .rc:not(.a4) .li,
+  #receipt-print .rc:not(.a4) .qrbox,
+  #receipt-print .rc:not(.a4) .grand,
+  #receipt-print .rc:not(.a4) .stampwrap,
+  #receipt-print .rc:not(.a4) .meta,
+  #receipt-print .rc:not(.a4) .sumbox { break-inside:avoid !important; page-break-inside:avoid !important; }
+  #receipt-print .rc:not(.a4) .li { break-inside:avoid-page !important; }
+  #receipt-print .rc:not(.a4) .qrbox { max-width:100%; }
+  #receipt-print .rc:not(.a4) .qrbox .qrsvg { max-width:100% !important; height:auto !important; }
+  #receipt-print .rc:not(.a4) table { width:100%; table-layout:fixed; }
+  #receipt-print .rc:not(.a4) img, #receipt-print .rc:not(.a4) svg { max-width:100%; }
+  #receipt-print .rc:not(.a4) .it .n { min-width:0; overflow-wrap:anywhere; }
+  #receipt-print .rc:not(.a4) .it > b { flex:none; }
+  #receipt-print[data-paper="58"] .rc:not(.a4) { font-size:11.5px !important; line-height:1.38 !important; }
+  #receipt-print[data-paper="58"] .rc:not(.a4) .shopname { font-size:17px !important; }
+  #receipt-print[data-paper="58"] .rc:not(.a4) .qrbox .qrsvg { width:28mm !important; height:28mm !important; }
+  #receipt-print[data-paper="80"] .rc:not(.a4) { font-size:13px !important; line-height:1.5 !important; }
+  #receipt-print[data-paper="80"] .rc:not(.a4) .shopname { font-size:21px !important; }
+  #receipt-print[data-paper="80"] .rc:not(.a4) .qrbox .qrsvg { width:38mm !important; height:38mm !important; }
+  #receipt-print[data-paper="110"] .rc:not(.a4) { font-size:14px !important; line-height:1.55 !important; }
+  #receipt-print[data-paper="110"] .rc:not(.a4) .shopname { font-size:25px !important; }
+  #receipt-print[data-paper="110"] .rc:not(.a4) .sub,
+  #receipt-print[data-paper="110"] .rc:not(.a4) .meta .kv { font-size:12px !important; }
+  #receipt-print[data-paper="110"] .rc:not(.a4) .qrbox .qrsvg { width:46mm !important; height:46mm !important; }
+  #receipt-print .rc.a4 { width:100% !important; max-width:none !important; box-sizing:border-box !important; }
+  #receipt-print .rc.a4 .rt tr { break-inside:avoid !important; page-break-inside:avoid !important; }
+  #receipt-print .rc.a4 .rt { table-layout:auto; }
+}
+@page { margin:0; }
