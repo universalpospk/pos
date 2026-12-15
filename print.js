@@ -86,13 +86,17 @@ function reportPrintHtml(r, low, period) {
 function doPrint(html, paper) {
   const a4 = paper === 'a4', pnum = +paper || 58;
   $('receipt-print').innerHTML = html;
+  // Keep the selected roll width on the print root so CSS can tune typography and QR sizing for 58/80/110 mm.
+  $('receipt-print').dataset.paper = a4 ? 'a4' : String(pnum);
   // thermal paper is always plain black-and-white (solid black bars and grey fills print slowly and smudge); colour applies to A4 only
   $('receipt-print').classList.toggle('pcolor', !!S.cfg.print_color && a4);
   let st = $('print-page'); if (!st) { st = document.createElement('style'); st.id = 'print-page'; document.head.appendChild(st); }
   // printable width (setting): most 58 mm printers only print ~48 mm, centred; side padding keeps the receipt inside that band. 8 mm at the bottom so the cutter never clips the last line.
   const pw = +S.cfg.print_w || 0, side = pw > 0 && pw < pnum ? Math.round((pnum - pw) / 2 * 10) / 10 : 2;
   // margin 0 = the browser prints NO header/footer line (page address, title, date); the padding below gives the paper its own margin
-  st.textContent = (a4 ? '@page{size:A4;margin:0}' : `@page{size:${pnum}mm auto;margin:0}`) + `@media print{#receipt-print{padding:${a4 ? '12mm' : `2mm ${side}mm 8mm`};box-sizing:border-box}}`;
+  // Continuous-roll page size: the printer driver may offer Roll / Roll Max / Roll Long;
+  // the POS supplies the matching width and lets the printer determine the roll length.
+  st.textContent = (a4 ? '@page{size:A4 portrait;margin:0}' : `@page{size:${pnum}mm auto;margin:0}`) + `@media print{#receipt-print{width:${a4 ? '210mm' : pnum + 'mm'};max-width:100%;padding:${a4 ? '12mm' : `2mm ${side}mm 5mm`};box-sizing:border-box;margin:0 auto}#receipt-print .rc{break-after:auto;page-break-after:auto}}`;
   const oldTitle = document.title; document.title = ' ';
   document.documentElement.style.setProperty('--paper', a4 ? '100%' : pnum + 'mm');
   // The print dialog can re-lay-out the page when the person changes paper size, so the receipt must stay in place until printing is really over (afterprint),
