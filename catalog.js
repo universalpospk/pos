@@ -11,6 +11,8 @@ const BUSINESS_TYPES = [
   { id: 'auto',     ur: 'آٹو پارٹس',      en: 'Auto parts' },
   { id: 'hardware', ur: 'ہارڈویئر اور پینٹ', en: 'Hardware & paint' },
   { id: 'medical',  ur: 'میڈیکل اسٹور',  en: 'Medical store' },
+  { id: 'hakim',    ur: 'حکیم / طبِ یونانی', en: 'Hakeem / Unani Herbal Store' },
+  { id: 'pansari',  ur: 'پنسار اسٹور', en: 'Pansari / Herbs & Spices Store' },
   { id: 'garments', ur: 'گارمنٹس',        en: 'Garments' },
   { id: 'electric', ur: 'الیکٹرک اسٹور', en: 'Electric Store' },
   { id: 'tailor',   ur: 'درزی / ٹیلر',    en: 'Tailor' },
