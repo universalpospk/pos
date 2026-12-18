@@ -478,6 +478,16 @@ document.addEventListener('submit', ev => {
   ev.preventDefault(); (id === 'fp-form' ? exForgotSubmit : id === 'fp-code-form' ? exForgotVerify : exForgotAdminSubmit)(ev.target);
 });
 
+// Signup click is bound here (after signup.js loads), not via inline HTML.
+$('lnk-signup').addEventListener('click', ev => {
+  ev.preventDefault();
+  if (typeof window.signupOpen === 'function') {
+    window.signupOpen();
+  } else {
+    console.error('Universal POS: signup.js did not expose window.signupOpen');
+    alert('سائن اَپ فارم لوڈ نہیں ہوا۔ براہِ کرم انٹرنیٹ چیک کریں؛ خرابی کی تفصیل محفوظ کی جا رہی ہے۔');
+  }
+});
 $('login-form').addEventListener('submit', doLogin);
 
 boot();
