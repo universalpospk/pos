@@ -1,5 +1,3 @@
-(function universalPosSignupModule(){
-'use strict';
 // Universal POS — Sign up (ڈیمو اکاؤنٹ) اور ڈیمو/پلان کی حدیں.
 // Loaded BEFORE app.js (after superadmin.js). Uses globals from app.js / db.js / i18n.js at call time.
 // سرور کی طرف: supabase/schema.sql (signup_info) + supabase/functions/signup. سپر ایڈمن (مزید > سیٹنگز) طے کرتا ہے کہ Sign up کھلا ہے یا نہیں،
@@ -42,17 +40,17 @@ async function demoBannerHtml() {               // home-screen card for demo (tr
 }
 
 // ───────── Login page: link + form ─────────
+// E-mail OTP check at sign-up. OFF for now (no sending domain for Resend yet). Turn ON together with REQUIRE_EMAIL_OTP = true in supabase/functions/signup/index.ts.
+const SU_REQUIRE_EMAIL_OTP = false;
 let SU_INFO = null;
 async function signupLoadInfo() {
   if (window.POS_DEMO || !navigator.onLine) return null;
   if (SU_INFO) return SU_INFO;
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
   try {
-    const r = await fetch(`${POS_CONFIG.SUPABASE_URL}/rest/v1/rpc/signup_info`, { method: 'POST', cache: 'no-store', signal: ctl.signal,
+    const r = await fetch(`${POS_CONFIG.SUPABASE_URL}/rest/v1/rpc/signup_info`, { method: 'POST', cache: 'no-store',
       headers: { apikey: POS_CONFIG.SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' });
     if (r.ok) SU_INFO = await r.json();
-  } catch (e) { console.warn('signup_info request failed:', e); }
-  finally { clearTimeout(timer); }
+  } catch (e) {}
   return SU_INFO;
 }
 async function signupLoginHook() {              // called from showLogin / applyStaticText
@@ -71,46 +69,37 @@ function signupLimitsText(i) {
   return L.join(' · ');
 }
 async function signupOpen() {
-  openModal(`<h2>${t('su_title')}</h2><p class="muted" role="status">مفت ڈیمو کی معلومات حاصل کی جا رہی ہیں…</p><button class="btn secondary block" type="button" data-close>${t('cancel')}</button>`);
-  try {
-    const info = await signupLoadInfo();
-    if (!info) {
-      closeModal();
-      return toast(t('su_need_online'), 4500);
-    }
-    if (info.enabled === false) {
-      closeModal();
-      return toast(t('su_err_signup_closed'), 3500);
-    }
-    openModal(`<h2>${t('su_title')}</h2>
-      <div class="muted u-mb-6">${suFill(t('su_intro'), { days: info.days, limits: signupLimitsText(info) })}</div>
-      ${info.approval ? `<div class="warn u-mb-8">${t('su_approval_note')}</div>` : ''}
-      <form id="su-form" autocomplete="off">
-        <label>${t('su_shop')}</label><input name="shop_name" required maxlength="80">
-        <label>${t('su_owner')}</label><input name="owner_name" required maxlength="60">
-        <label>${t('su_city')}</label><input name="city" maxlength="40">
-        <label>${t('phone')}</label><input name="phone" type="tel" inputmode="tel" dir="ltr" required placeholder="03001234567" autocomplete="off">
-        <label>${t('su_email')}</label><input name="email" id="su-email" type="email" inputmode="email" dir="ltr" required maxlength="120" autocomplete="off" autocapitalize="none" placeholder="name@example.com">
-        <div class="row u-mt-8"><button class="btn secondary grow" id="su-send-code" type="button">${t('su_send_code')}</button></div>
-        <label>${t('su_email_code')}</label><input name="email_code" id="su-email-code" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="one-time-code" placeholder="123456" disabled>
-        <div class="row u-mt-8"><button class="btn secondary grow" id="su-verify-code" type="button" disabled>${t('su_verify_code')}</button><span class="muted" id="su-email-status"></span></div>
-        <div class="warn u-m-0n0n12">${t('su_email_warn')}</div>
-        <label>${t('su_pass')}</label>${pwField('su-pass', '')}
-        <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="u-pos-absolute u-left-n9999px u-w-1 u-h-1 u-op-0">
-        <label class="u-mt-10 u-d-flex u-gap-8 u-ai-start"><input type="checkbox" name="terms" class="u-w-auto u-minh-0 u-mt-4"><span>${t('su_terms')}</span></label>
-        <div class="errtext" id="su-err" role="alert" hidden></div>
-        <div class="row u-mt-14"><button class="btn grow" id="su-go" type="submit" disabled>${t('su_submit')}</button><button class="btn secondary" type="button" data-close>${t('cancel')}</button></div>
-      </form>`);
-    if (typeof initEyes === 'function') initEyes();
-    $('su-form').onsubmit = signupSubmit;
+  const info = await signupLoadInfo();
+  if (!info) return toast(t('su_need_online'), 3500);
+  if (info.enabled === false) return toast(t('su_err_signup_closed'), 3500);
+  openModal(`<h2>${t('su_title')}</h2>
+    <div class="muted u-mb-6">${suFill(t('su_intro'), { days: info.days, limits: signupLimitsText(info) })}</div>
+    ${info.approval ? `<div class="warn u-mb-8">${t('su_approval_note')}</div>` : ''}
+    <form id="su-form" autocomplete="off">
+      <label>${t('su_shop')}</label><input name="shop_name" required maxlength="80">
+      <label>${t('su_owner')}</label><input name="owner_name" required maxlength="60">
+      <label>${t('su_city')}</label><input name="city" maxlength="40">
+      <label>${t('phone')}</label><input name="phone" type="tel" inputmode="tel" dir="ltr" required placeholder="03001234567" autocomplete="off">
+      <label>${t('su_email')}</label><input name="email" id="su-email" type="email" inputmode="email" dir="ltr" required maxlength="120" autocomplete="off" autocapitalize="none" placeholder="name@example.com">
+      ${SU_REQUIRE_EMAIL_OTP ? `
+      <div class="row u-mt-8"><button class="btn secondary grow" id="su-send-code" type="button">${t('su_send_code')}</button></div>
+      <label>${t('su_email_code')}</label><input name="email_code" id="su-email-code" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="one-time-code" placeholder="123456" disabled>
+      <div class="row u-mt-8"><button class="btn secondary grow" id="su-verify-code" type="button" disabled>${t('su_verify_code')}</button><span class="muted" id="su-email-status"></span></div>
+      <div class="warn u-m-0n0n12">${t('su_email_warn')}</div>
+      ` : ''}
+      <label>${t('su_pass')}</label>${pwField('su-pass', '')}
+      <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="u-pos-absolute u-left-n9999px u-w-1 u-h-1 u-op-0">
+      <label class="u-mt-10 u-d-flex u-gap-8 u-ai-start"><input type="checkbox" name="terms" class="u-w-auto u-minh-0 u-mt-4"><span>${t('su_terms')}</span></label>
+      <div class="errtext" id="su-err" role="alert" hidden></div>
+      <div class="row u-mt-14"><button class="btn grow" id="su-go" type="submit"${SU_REQUIRE_EMAIL_OTP ? ' disabled' : ''}>${t('su_submit')}</button><button class="btn secondary" type="button" data-close>${t('cancel')}</button></div>
+    </form>`);
+  if (typeof initEyes === 'function') initEyes();
+  $('su-form').onsubmit = signupSubmit;
+  if (SU_REQUIRE_EMAIL_OTP) {
     $('su-send-code').onclick = signupSendEmailCode;
     $('su-verify-code').onclick = signupVerifyEmailCode;
     $('su-email').addEventListener('input', signupEmailChanged);
     $('su-email-code').addEventListener('input', () => { $('su-verify-code').disabled = $('su-email-code').value.replace(/\D/g, '').length !== 6; });
-  } catch (e) {
-    closeModal();
-    console.error('Unable to open free demo signup:', e);
-    toast(t('err_generic'), 4500);
   }
 }
 let SU_EMAIL_TOKEN = null;
@@ -169,13 +158,13 @@ async function signupSubmit(ev) {
   try { loginIdToEmail(f.phone); } catch (e) { return show(e.message); }
   f.email = String(f.email || '').trim().toLowerCase();
   if (!isRecoveryEmail(f.email)) return show(t('su_err_bad_email'));
-  if (!SU_EMAIL_TOKEN) return show(t('su_email_verify_required'));
+  if (SU_REQUIRE_EMAIL_OTP && !SU_EMAIL_TOKEN) return show(t('su_email_verify_required'));
   if (!(await pingServer())) return show(t('su_need_online'));
   btn.disabled = true; btn.textContent = '…';
   try {
     const r = await fetch(`${POS_CONFIG.SUPABASE_URL}/functions/v1/signup`, { method: 'POST',
       headers: { apikey: POS_CONFIG.SUPABASE_KEY, Authorization: 'Bearer ' + POS_CONFIG.SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ shop_name: f.shop_name, owner_name: f.owner_name, city: f.city, phone: f.phone, email: f.email, email_verification_token: SU_EMAIL_TOKEN, password: pw, website: f.website || '' }) });
+      body: JSON.stringify({ shop_name: f.shop_name, owner_name: f.owner_name, city: f.city, phone: f.phone, email: f.email, email_verification_token: SU_EMAIL_TOKEN || '', password: pw, website: f.website || '' }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) {
       const code = String(j.error || '').split(':')[0], k = 'su_err_' + code;
@@ -196,12 +185,4 @@ async function signupSubmit(ev) {
   } catch (e) { show(t('err_generic') + ': ' + (e.message || e)); }
   finally { btn.disabled = false; btn.textContent = t('su_submit'); }
 }
-// Export only the functions consumed by other application scripts.
-window.signupOpen = signupOpen;
-window.signupLoginHook = signupLoginHook;
-window.planAllows = planAllows;
-window.planLimitCheck = planLimitCheck;
-window.planRoom = planRoom;
-window.demoBannerHtml = demoBannerHtml;
-
-})();
+document.addEventListener('click', ev => { if (ev.target.closest('#lnk-signup')) { ev.preventDefault(); signupOpen(); } });
