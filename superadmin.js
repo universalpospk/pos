@@ -857,7 +857,7 @@ async function saSetPermission(shopId, target, roleOrUser, key, value) {
 const SA_ACT = {
   smtptest: async () => {
     if (!SA_LIVE()) return;
-    if (!await askConfirm('کیا آپ مقررہ ٹیسٹ ای میل rahataliattari256@gmail.com پر ابھی ایک ٹیسٹ پیغام بھیجنا چاہتے ہیں؟')) return;
+    if (!await askConfirm('کیا آپ مقررہ ٹیسٹ ای میل rahataliattari2526@gmail.com پر ابھی ایک ٹیسٹ پیغام بھیجنا چاہتے ہیں؟')) return;
     try {
       const r = await saFn({ action: 'smtp_test' });
       if (!r || !r.ok) throw new Error((r && r.error) || 'smtp_test_failed');
