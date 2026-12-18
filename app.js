@@ -148,7 +148,7 @@ async function boot() {
   window.addEventListener('online', refreshStatus);
   window.addEventListener('offline', refreshStatus);
   setInterval(refreshStatus, 20000);
-  if ('serviceWorker' in navigator && !window.POS_DEMO) navigator.serviceWorker.register('./sw.js?v=159').catch(err => console.error('Universal POS service worker update failed:', err));
+  if ('serviceWorker' in navigator && !window.POS_DEMO) navigator.serviceWorker.register('./sw.js?v=160').catch(err => console.error('Universal POS service worker update failed:', err));
 }
 
 // ───────── Login ─────────
