@@ -56,6 +56,8 @@ async function signupLoadInfo() {
 async function signupLoginHook() {              // called from showLogin / applyStaticText
   const a = $('lnk-signup'); if (!a) return;
   a.textContent = t('su_link');
+  // Bind directly to the actual link element; do not depend on delegated/global click dispatch.
+  a.onclick = ev => { ev.preventDefault(); signupOpen(); };
   const info = await signupLoadInfo();
   // Hide only when the server explicitly says sign-up is disabled.
   // If the status cannot be checked (network/RPC failure), keep the link visible.
@@ -194,10 +196,4 @@ async function signupSubmit(ev) {
   } catch (e) { show(t('err_generic') + ': ' + (e.message || e)); }
   finally { btn.disabled = false; btn.textContent = t('su_submit'); }
 }
-document.addEventListener('click', ev => {
-  const link = ev.target.closest && ev.target.closest('#lnk-signup');
-  if (!link) return;
-  ev.preventDefault();
-  ev.stopPropagation();
-  signupOpen();
-}, true);
+// The link receives its own onclick handler in signupLoginHook().
