@@ -227,7 +227,7 @@ svg.ic { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-w
 #sa { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .st { display: inline-block; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 800; white-space: nowrap; background: #e4f6ea; color: #14803d; }
 .st.trial { background: var(--warn-bg); color: var(--warn); } .st.expired, .st.suspended { background: #fdecea; color: var(--err); } .st.archived { background: #eef1ef; color: var(--muted); } .st.pending { background: var(--warn-bg); color: var(--warn); } .st.rejected { background: #fdecea; color: var(--err); }
-#lnk-signup { display: inline-flex; align-items: center; min-height: 48px; padding: 0 6px; color: var(--g700); font-weight: 700; }
+#lnk-signup { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 6px; color: var(--g700); font: inherit; font-weight: 700; background: transparent; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #lnk-signup[hidden] { display: none; }
 .sa-chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; }
 .sa-chip { flex: none; border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 0 14px; min-height: 38px; font-weight: 700; color: var(--muted); cursor: pointer; }
