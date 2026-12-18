@@ -1,3 +1,5 @@
+(function universalPosSignupModule(){
+'use strict';
 // Universal POS — Sign up (ڈیمو اکاؤنٹ) اور ڈیمو/پلان کی حدیں.
 // Loaded BEFORE app.js (after superadmin.js). Uses globals from app.js / db.js / i18n.js at call time.
 // سرور کی طرف: supabase/schema.sql (signup_info) + supabase/functions/signup. سپر ایڈمن (مزید > سیٹنگز) طے کرتا ہے کہ Sign up کھلا ہے یا نہیں،
@@ -194,5 +196,12 @@ async function signupSubmit(ev) {
   } catch (e) { show(t('err_generic') + ': ' + (e.message || e)); }
   finally { btn.disabled = false; btn.textContent = t('su_submit'); }
 }
-// Expose a direct handler for the login button's own click attribute.
+// Export only the functions consumed by other application scripts.
 window.signupOpen = signupOpen;
+window.signupLoginHook = signupLoginHook;
+window.planAllows = planAllows;
+window.planLimitCheck = planLimitCheck;
+window.planRoom = planRoom;
+window.demoBannerHtml = demoBannerHtml;
+
+})();
