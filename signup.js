@@ -125,7 +125,7 @@ async function signupSendEmailCode() {
   try {
     const r = await signupEmailAction({ action: 'send_email_otp', email, website: $('su-form').elements.website.value || '' });
     if (!r.ok) throw new Error(signupError(r.j));
-    $('su-email-code').disabled = false; $('su-verify-code').disabled = true;
+    $('su-email-code').disabled = false; $('su-verify-code').disabled = false;
     $('su-email-status').textContent = t('su_code_sent');
   } catch(e) { err.textContent = e.message || t('err_generic'); err.hidden = false; }
   finally { btn.disabled = false; btn.textContent = t('su_send_code'); }
