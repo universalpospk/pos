@@ -6,10 +6,7 @@ const suFill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o[k] != null
 
 // ───────── Plan limits and features (live shops only; the standalone demo file has everything) ─────────
 const planOn = () => !window.POS_DEMO && S.session && !S.session.admin;
-function planAllows(feat) {                     // feat: customers | purchases | expenses | reports
-  if (!planOn()) return true;
-  return S.session['f_' + feat] !== false;      // old sessions / plans without the column = allowed
-}
+// planAllows() lives in sync.js (a second declaration here caused: "Identifier 'planAllows' has already been declared", which stopped this whole file from running).
 async function planLimitCheck(kind) {           // kind: products | bills. Throws a readable Error when the plan's limit is reached.
   if (!planOn()) return;
   const max = Number(S.session['max_' + kind]) || 0; if (max <= 0) return;
