@@ -180,4 +180,4 @@ async function signupSubmit(ev) {
   } catch (e) { show(t('err_generic') + ': ' + (e.message || e)); }
   finally { btn.disabled = false; btn.textContent = t('su_submit'); }
 }
-document.addEventListener('click', ev => { const link = ev.target.closest && ev.target.closest('#lnk-signup'); if (!link) return; ev.preventDefault(); ev.stopPropagation(); signupOpen(); }, true);
+// Signup link is handled by the central app event system in app.js.
