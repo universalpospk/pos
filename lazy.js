@@ -12,7 +12,7 @@ function loadScript(src) {
 }
 function loadAdmin() {   // resolves when the Super Admin screens are ready; rejects (offline, first time) so callers can show a message
   if (window.POS_DEMO || typeof ctAdminView === 'function') return Promise.resolve();
-  return loadScript('superadmin.js').then(() => loadScript('contact-admin.js'));
+  return loadScript('superadmin.js?v=20261218-2').then(() => loadScript('contact-admin.js?v=20261218-2'));
 }
 function openSuperAdmin() {
   return loadAdmin().then(() => showSuperAdmin(), () => toast(t('offline'), 4000));
