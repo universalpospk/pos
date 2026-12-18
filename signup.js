@@ -38,7 +38,7 @@ async function demoBannerHtml() {               // home-screen card for demo (tr
 
 // ───────── Login page: link + form ─────────
 // E-mail OTP check at sign-up. OFF for now (no sending domain for Resend yet). Turn ON together with REQUIRE_EMAIL_OTP = true in supabase/functions/signup/index.ts.
-const SU_REQUIRE_EMAIL_OTP = false;
+const SU_REQUIRE_EMAIL_OTP = true;
 let SU_INFO = null;
 async function signupLoadInfo() {
   if (window.POS_DEMO || !navigator.onLine) return null;
