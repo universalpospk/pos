@@ -67,6 +67,7 @@ function signupLimitsText(i) {
   return L.join(' · ');
 }
 async function signupOpen() {
+  openModal(`<h2>${t('su_title')}</h2><p class="muted" role="status">مفت ڈیمو کی معلومات حاصل کی جا رہی ہیں…</p><button class="btn secondary block" type="button" data-close>${t('cancel')}</button>`);
   const info = await signupLoadInfo();
   if (!info) return toast(t('su_need_online'), 3500);
   if (info.enabled === false) return toast(t('su_err_signup_closed'), 3500);
@@ -179,4 +180,4 @@ async function signupSubmit(ev) {
   } catch (e) { show(t('err_generic') + ': ' + (e.message || e)); }
   finally { btn.disabled = false; btn.textContent = t('su_submit'); }
 }
-document.addEventListener('click', ev => { if (ev.target.closest('#lnk-signup')) { ev.preventDefault(); signupOpen(); } });
+document.addEventListener('click', ev => { const link = ev.target.closest && ev.target.closest('#lnk-signup'); if (!link) return; ev.preventDefault(); ev.stopPropagation(); signupOpen(); }, true);
