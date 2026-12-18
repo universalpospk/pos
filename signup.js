@@ -194,12 +194,5 @@ async function signupSubmit(ev) {
   } catch (e) { show(t('err_generic') + ': ' + (e.message || e)); }
   finally { btn.disabled = false; btn.textContent = t('su_submit'); }
 }
-// Signup click is registered as soon as this file loads, independently of login refresh.
-document.addEventListener('click', ev => {
-  const btn = ev.target && ev.target.closest ? ev.target.closest('#lnk-signup') : null;
-  if (!btn) return;
-  ev.preventDefault();
-  ev.stopImmediatePropagation();
-  signupOpen();
-}, true);
-
+// Expose a direct handler for the login button's own click attribute.
+window.signupOpen = signupOpen;
