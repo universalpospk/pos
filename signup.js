@@ -51,7 +51,7 @@ async function signupLoadInfo() {
   } catch (e) {}
   return SU_INFO;
 }
-async async function signupLoginHook() {              // called from showLogin / applyStaticText
+async function signupLoginHook() {              // called from showLogin / applyStaticText
   const a = $('lnk-signup'); if (!a) return;
   a.textContent = t('su_link');
   const info = await signupLoadInfo();
