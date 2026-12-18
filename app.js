@@ -395,7 +395,6 @@ onUI('click', 10, ev => {
 
 onUI('click', 65, ev => {
   const el = ev.target;
-  if (el.closest('#lnk-signup')) { ev.preventDefault(); signupOpen(); return true; }
   if (el.closest('#btn-lang')) { toggleLang(); return true; }
   if (el.closest('#btn-logout')) { doLogout(); return true; }
 });
