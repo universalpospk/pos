@@ -2,6 +2,7 @@
 // Deploy:  supabase functions deploy signup --no-verify-jwt
 // Service-role key صرف یہیں (سرور پر) رہتی ہے. سپر ایڈمن کی سیٹنگز (signup_enabled، منظوری، ڈیمو پلان/دن، روزانہ حد) یہاں نافذ ہوتی ہیں.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import nodemailer from 'npm:nodemailer@^9';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -27,13 +28,30 @@ const validEmail = (e: string) => e.length <= 120 && /^[^\s@<>]+@[^\s@<>]+\.[^\s
 const hash = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(x => x.toString(16).padStart(2, '0')).join('');
 const makeOtp = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
 async function mailOtp(to: string, code: string) {
-  const key = Deno.env.get('RESEND_API_KEY'), from = Deno.env.get('MAIL_FROM');
-  if (!key || !from) throw new Error('mail_not_configured');
+  const host = Deno.env.get('SMTP_HOST');
+  const port = Number(Deno.env.get('SMTP_PORT') || '465');
+  const user = Deno.env.get('SMTP_USER');
+  const pass = Deno.env.get('SMTP_PASS');
+  if (!host || !user || !pass || !Number.isFinite(port)) throw new Error('mail_not_configured');
+  if (user.toLowerCase() !== 'universalpos.pk@gmail.com') throw new Error('unexpected_sender');
   const html = '<div style="font-family:Arial,sans-serif;direction:rtl;text-align:right"><h2>Universal POS</h2><p>آپ کا ای میل تصدیقی کوڈ:</p><p style="font-size:30px;letter-spacing:7px;direction:ltr;text-align:center"><b>' + code + '</b></p><p>یہ کوڈ 10 منٹ تک درست ہے۔ اگر آپ نے درخواست نہیں کی تو نظر انداز کریں۔</p><hr><p style="direction:ltr;text-align:left">Your verification code is valid for 10 minutes.</p></div>';
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST',
-    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [to], subject: 'Universal POS — ای میل تصدیقی کوڈ / Email verification code', html }) });
-  if (!r.ok) throw new Error('mail_failed');
+  const transport = nodemailer.createTransport({
+    host, port, secure: port === 465, auth: { user, pass },
+    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000
+  });
+  try {
+    await transport.sendMail({
+      from: user, to,
+      subject: 'Universal POS — ای میل تصدیقی کوڈ / Email verification code',
+      html
+    });
+  } catch (e) {
+    const err = e as { code?: string };
+    console.error('signup_smtp_failed', err.code || 'unknown');
+    throw new Error('mail_failed');
+  } finally {
+    transport.close();
+  }
 }
 
 Deno.serve(async req => {
