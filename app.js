@@ -478,14 +478,27 @@ document.addEventListener('submit', ev => {
   ev.preventDefault(); (id === 'fp-form' ? exForgotSubmit : id === 'fp-code-form' ? exForgotVerify : exForgotAdminSubmit)(ev.target);
 });
 
-// Signup click is bound here (after signup.js loads), not via inline HTML.
-$('lnk-signup').addEventListener('click', ev => {
+// Signup click: retry-load the module if its initial shell request failed.
+$('lnk-signup').addEventListener('click', async ev => {
   ev.preventDefault();
-  if (typeof window.signupOpen === 'function') {
+  const btn = ev.currentTarget;
+  if (typeof window.signupOpen === 'function') return window.signupOpen();
+  btn.disabled = true;
+  try {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = './signup.js?retry=' + Date.now();
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('signup.js network load failed'));
+      document.head.appendChild(script);
+    });
+    if (typeof window.signupOpen !== 'function') throw new Error('signup.js loaded but did not register signupOpen');
     window.signupOpen();
-  } else {
-    console.error('Universal POS: signup.js did not expose window.signupOpen');
-    alert('سائن اَپ فارم لوڈ نہیں ہوا۔ براہِ کرم انٹرنیٹ چیک کریں؛ خرابی کی تفصیل محفوظ کی جا رہی ہے۔');
+  } catch (err) {
+    console.error('Universal POS signup module retry failed:', err);
+    alert('سائن اَپ ماڈیول لوڈ نہیں ہو سکا۔ براہِ کرم انٹرنیٹ کنکشن چیک کرکے دوبارہ کوشش کریں۔');
+  } finally {
+    btn.disabled = false;
   }
 });
 $('login-form').addEventListener('submit', doLogin);
