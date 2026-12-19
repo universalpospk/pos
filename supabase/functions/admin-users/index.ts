@@ -2,6 +2,7 @@
 // صرف platform_admins کال کر سکتے ہیں۔ Service-role key صرف یہیں (سرور پر) رہتی ہے۔
 // Deploy:  supabase functions deploy admin-users
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import nodemailer from 'npm:nodemailer@^9';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -46,6 +47,36 @@ Deno.serve(async req => {
 
     const { data: isAdmin } = await caller.rpc('is_platform_admin');
     if (!isAdmin) return json({ error: 'forbidden' }, 403);
+
+    if (b.action === 'smtp_test') {
+      const email = String(b.email || '').trim().toLowerCase();
+      if (email.length > 120 || !/^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]{2,}$/.test(email)) return json({ error: 'bad_email' }, 400);
+      const host = Deno.env.get('SMTP_HOST');
+      const port = Number(Deno.env.get('SMTP_PORT') || '465');
+      const user = Deno.env.get('SMTP_USER');
+      const pass = Deno.env.get('SMTP_PASS');
+      if (!host || !user || !pass || !Number.isFinite(port)) return json({ error: 'mail_not_configured' }, 500);
+      if (user.toLowerCase() !== 'universalpos.pk@gmail.com') return json({ error: 'unexpected_sender' }, 500);
+      const transport = nodemailer.createTransport({
+        host, port, secure: port === 465, auth: { user, pass },
+        connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000
+      });
+      try {
+        await transport.sendMail({
+          from: user, to: email,
+          subject: 'Universal POS — SMTP connection test',
+          text: 'یہ Universal POS کی طرف سے SMTP کنکشن ٹیسٹ ای میل ہے۔ اگر یہ پیغام موصول ہوا ہے تو ای میل بھیجنے کا کنکشن کام کر رہا ہے۔',
+          html: '<div style="font-family:Arial,sans-serif;direction:rtl;text-align:right"><h2>Universal POS</h2><p>یہ SMTP کنکشن ٹیسٹ ای میل ہے۔</p><p>اگر یہ پیغام موصول ہوا ہے تو ای میل بھیجنے کا کنکشن کام کر رہا ہے۔</p><hr><p style="direction:ltr;text-align:left">SMTP connection test successful.</p></div>'
+        });
+      } catch (e) {
+        const err = e as { code?: string };
+        console.error('admin_smtp_test_failed', err.code || 'unknown');
+        return json({ error: 'mail_failed' }, 502);
+      } finally {
+        transport.close();
+      }
+      return json({ ok: true, recipient: email, sender: user });
+    }
 
     if (b.action === 'list_recovery_emails') {       // صرف platform admin: ریکوری ای میلز کی masked فہرست
       const { data: rows, error } = await admin.from('account_recovery').select('user_id,email').limit(5000);
