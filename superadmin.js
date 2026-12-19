@@ -709,7 +709,7 @@ function saMoreView() {
       <label>${t('sa_set_trial')}</label><input id="sa-set-trial" type="number" min="0" inputmode="numeric" value="${d.settings.trial_days}">
       <label>${t('sa_set_plan')}</label><select id="sa-set-plan">${d.plans.map(p => `<option value="${p.id}" ${p.id === d.settings.default_plan ? 'selected' : ''}>${esc(saPlanName(p))}</option>`).join('')}</select>
       <label>${t('sa_set_phone')}</label><input id="sa-set-phone" inputmode="tel" dir="ltr" value="${esc(d.settings.support_phone)}"></div>
-    ${SA_LIVE() ? '<div class="card"><div class="sa-sec">SMTP ای میل ٹیسٹ</div><div class="muted">صرف Super Admin کے ذریعے مقررہ ٹیسٹ ای میل پر ایک پیغام بھیجا جائے گا۔</div><button class="btn secondary block u-mt-10" data-sa="smtptest">SMTP ٹیسٹ ای میل بھیجیں</button></div>' : ''}
+    ${SA_LIVE() ? '<div class="card"><div class="sa-sec">SMTP ای میل ٹیسٹ</div><div class="muted">جس ای میل پر ٹیسٹ کرنا ہو وہ درج کریں۔ پیغام Universal POS کے سرکاری ای میل سے بھیجا جائے گا۔</div><label for="sa-smtp-test-email">ٹیسٹ ای میل ایڈریس</label><input id="sa-smtp-test-email" type="email" inputmode="email" autocomplete="email" dir="ltr" maxlength="120" placeholder="example@gmail.com"><button class="btn secondary block u-mt-10" data-sa="smtptest">SMTP ٹیسٹ ای میل بھیجیں</button></div>' : ''}
     <div class="card"><div class="sa-sec">${t('sa_sec_signup')}</div>
       <label class="u-d-flex u-gap-8 u-ai-center"><input type="checkbox" id="sa-set-signup_enabled" class="u-w-auto u-minh-0" ${d.settings.signup_enabled ? 'checked' : ''}> ${t('sa_set_signup')}</label>
       ${d.settings.signup_enabled ? '' : `<div class="muted">${t('sa_signup_off_hint')}</div>`}
@@ -907,12 +907,17 @@ const SA_ACT = {
   },
   smtptest: async () => {
     if (!SA_LIVE()) return;
-    if (!await askConfirm('کیا آپ مقررہ ٹیسٹ ای میل rahataliattari2526@gmail.com پر ابھی ایک ٹیسٹ پیغام بھیجنا چاہتے ہیں؟')) return;
+    const field = $('sa-smtp-test-email');
+    const email = String(field && field.value || '').trim().toLowerCase();
+    if (!/^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]{2,}$/.test(email) || email.length > 120) {
+      toast('درست ای میل ایڈریس درج کریں۔', 4000);
+      if (field) field.focus();
+      return;
+    }
     try {
-      const r = await saFn({ action: 'smtp_test' });
+      const r = await saFn({ action: 'smtp_test', email });
       if (!r || !r.ok) throw new Error((r && r.error) || 'smtp_test_failed');
-      toast('SMTP نے ای میل قبول کر لی۔ وصول کنندہ: ' + r.recipient, 7000);
-      saRender();
+      toast('ٹیسٹ ای میل بھیج دی گئی۔ وصول کنندہ: ' + r.recipient, 7000);
     } catch (e) {
       toast('SMTP ٹیسٹ ناکام: ' + ((e && e.message) || 'unknown'), 7000);
     }
