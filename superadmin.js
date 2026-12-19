@@ -290,6 +290,7 @@ function saRender() {
   if (SAS.tab === 'dash') saActFeed();
   if (SAS.tab === 'inbox' && typeof ctAdminList === 'function') ctAdminList();
   if (typeof ctPaint === 'function') ctPaint();
+  if (SAS.tab === 'more' && SAS.mseg === 'deleted') saLoadDeletedSales();
 }
 function saView() { return ({ dash: saDash, shops: saShopsView, users: saUsersView, bill: saBillView, inbox: () => ctAdminView(), more: saMoreView })[SAS.tab](); }
 const saActRow = a => `<div class="lrow"><span class="lic">${ic('list', 16)}</span><div class="grow"><b>${t('sa_a_' + a.action)}</b><div class="muted">${esc(a.target)}${a.detail ? ' · ' + esc(a.detail) : ''}</div></div><div class="muted u-fs-12">${esc(fmtDate(a.at))}</div></div>`;
@@ -695,7 +696,8 @@ function saPlanForm(id) {
 
 // ───────── More: announcements / log / settings ─────────
 function saMoreView() {
-  const d = SAD, seg = `<div class="seg">${[['ann', 'sa_ann'], ['log', 'sa_log'], ['set', 'sa_settings'], ['help', 'sa_help']].map(([k, l]) => `<button class="${SAS.mseg === k ? 'on' : ''}" data-sa="mseg|${k}">${t(l)}</button>`).join('')}</div>`;
+  const d = SAD, seg = `<div class="seg">${[['ann', 'sa_ann'], ['log', 'sa_log'], ['deleted', 'حذف شدہ بل'], ['set', 'sa_settings'], ['help', 'sa_help']].map(([k, l]) => `<button class="${SAS.mseg === k ? 'on' : ''}" data-sa="mseg|${k}">${t(l)}</button>`).join('')}</div>`;
+  if (SAS.mseg === 'deleted') return seg + `<div id="sa-deleted-sales"><div class="muted u-ta-center u-p-24">لوڈ ہو رہا ہے…</div></div>`;
   if (SAS.mseg === 'help') return seg + helpHtml('superadmin') +
     `<h3 class="u-m-16n4n8">${t('owner')} / ${t('manager')} / ${t('cashier')}</h3>` + ['owner', 'manager', 'cashier'].map(r => `<div class="muted u-m-10n4n6"><b>${HELP_ROLE_LABEL[r][LANG === 'ur' ? 0 : 1]}</b></div>${helpHtml(r, false)}`).join('');
   if (SAS.mseg === 'ann') return seg + `<button class="btn block u-mb-12" data-sa="annadd">${ic('plus', 18)} ${t('sa_ann_add')}</button>` +
@@ -853,8 +855,56 @@ async function saSetPermission(shopId, target, roleOrUser, key, value) {
   } catch (e) { toast(e.message || t('err_generic'), 5000); }
 }
 
+
+async function saLoadDeletedSales() {
+  const box = $('sa-deleted-sales'); if (!box || !SA_LIVE()) return;
+  box.innerHTML = '<div class="muted u-ta-center u-p-24">لوڈ ہو رہا ہے…</div>';
+  try {
+    const { data, error } = await getSb().from('deleted_sales_audit')
+      .select('id,sale_id,shop_id,invoice_no,total,sale_created_at,deleted_at,actor_user_id,actor_name,delete_reason,sale_data,items_data,restored_at')
+      .order('deleted_at', { ascending: false }).limit(500);
+    if (error) throw error;
+    const rows = data || [];
+    box.innerHTML = `<div class="card"><div class="row"><b class="grow">حذف شدہ بل: ${rows.length}</b><button class="btn secondary sm" data-sa="deletedrefresh">ریفریش</button></div>
+      ${rows.map(r => {
+        const sh = SAD.shops.find(x => x.id === r.shop_id);
+        return `<div class="lrow"><span class="lic">${ic('list',16)}</span><div class="grow">
+          <b dir="auto">${esc(r.invoice_no || '—')} · ${money(r.total)} روپے</b>
+          <div class="muted">${esc(sh ? sh.name : 'دکان')} · ${esc(r.actor_name || 'نام دستیاب نہیں')}</div>
+          <div class="muted">${esc(fmtDate(r.deleted_at))}${r.restored_at ? ' · بحال شدہ' : ''}</div>
+          <div class="muted">${esc(r.delete_reason || '')}</div>
+          </div><button class="btn secondary sm" data-sa="deletedview|${r.id}">تفصیل</button>
+          ${r.restored_at ? '' : `<button class="btn sm" data-sa="deletedrestore|${r.sale_id}">بحال</button>`}</div>`;
+      }).join('') || '<div class="muted u-ta-center u-p-20">کوئی حذف شدہ بل نہیں</div>'}</div>`;
+    window.__saDeletedRows = rows;
+  } catch (e) {
+    box.innerHTML = `<div class="warn">${esc(e.message || 'حذف شدہ بل لوڈ نہیں ہو سکے')}</div>`;
+  }
+}
+
 // ───────── Actions (data-sa="name|arg") ─────────
 const SA_ACT = {
+  deletedrefresh: () => saLoadDeletedSales(),
+  deletedview: id => {
+    const r = (window.__saDeletedRows || []).find(x => x.id === id); if (!r) return;
+    const items = Array.isArray(r.items_data) ? r.items_data : [];
+    openModal(`<h2>حذف شدہ بل: ${esc(r.invoice_no || '')}</h2>
+      <div class="muted">رقم: ${money(r.total)} روپے · حذف: ${esc(fmtDate(r.deleted_at))}</div>
+      <div class="muted">صارف: ${esc(r.actor_name || 'نام دستیاب نہیں')}</div>
+      <div class="muted">وجہ: ${esc(r.delete_reason || '—')}</div>
+      <div class="card">${items.map(i => `<div class="lrow"><div class="grow">${esc(i.product_name || 'آئٹم')}</div><span>${esc(i.qty)} × ${money(i.unit_price)} = ${money(i.line_total)}</span></div>`).join('') || '<div>آئٹمز دستیاب نہیں</div>'}</div>
+      <button class="btn secondary block" data-close>بند کریں</button>`);
+  },
+  deletedrestore: async saleId => {
+    if (!await askConfirm('یہ منسوخ شدہ بل دوبارہ ہسٹری میں دکھایا جائے؟ بل منسوخ ہی رہے گا، فروخت بحال نہیں ہوگی۔')) return;
+    try {
+      const { data, error } = await getSb().rpc('admin_restore_void_sale', { p_sale_id: saleId });
+      if (error) throw error;
+      if (!data || data.ok !== true) throw new Error('بحالی مکمل نہیں ہوئی');
+      toast('بل ہسٹری میں بحال ہوگیا؛ اس کی حیثیت منسوخ ہی ہے۔', 5000);
+      await saLoadDeletedSales();
+    } catch (e) { toast(e.message || 'بحالی ناکام', 6000); }
+  },
   smtptest: async () => {
     if (!SA_LIVE()) return;
     if (!await askConfirm('کیا آپ مقررہ ٹیسٹ ای میل rahataliattari2526@gmail.com پر ابھی ایک ٹیسٹ پیغام بھیجنا چاہتے ہیں؟')) return;
