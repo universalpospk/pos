@@ -46,8 +46,10 @@ Deno.serve(async req => {
     }
 
     const { data: isAdmin } = await caller.rpc('is_platform_admin');
+
     if (!isAdmin) return json({ error: 'forbidden' }, 403);
 
+    // SMTP diagnostic: platform-admin only; recipient is supplied by the Super Admin UI.
     if (b.action === 'smtp_test') {
       const email = String(b.email || '').trim().toLowerCase();
       if (email.length > 120 || !/^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]{2,}$/.test(email)) return json({ error: 'bad_email' }, 400);
@@ -62,33 +64,45 @@ Deno.serve(async req => {
         connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000
       });
       try {
-        await transport.sendMail({
+        const info = await transport.sendMail({
           from: user, to: email,
           subject: 'Universal POS — SMTP connection test',
           text: 'یہ Universal POS کی طرف سے SMTP کنکشن ٹیسٹ ای میل ہے۔ اگر یہ پیغام موصول ہوا ہے تو ای میل بھیجنے کا کنکشن کام کر رہا ہے۔',
           html: '<div style="font-family:Arial,sans-serif;direction:rtl;text-align:right"><h2>Universal POS</h2><p>یہ SMTP کنکشن ٹیسٹ ای میل ہے۔</p><p>اگر یہ پیغام موصول ہوا ہے تو ای میل بھیجنے کا کنکشن کام کر رہا ہے۔</p><hr><p style="direction:ltr;text-align:left">SMTP connection test successful.</p></div>'
         });
+        await admin.from('audit_log').insert({
+          id: crypto.randomUUID(), actor: u.user.id, action: 'smtp_test_sent',
+          target: email, detail: 'platform_admin_custom_recipient'
+        });
+        return json({ ok: true, recipient: email, messageId: info.messageId });
       } catch (e) {
-        const err = e as { code?: string };
-        console.error('admin_smtp_test_failed', err.code || 'unknown');
-        return json({ error: 'mail_failed' }, 502);
+        const err = e as { code?: string; command?: string };
+        console.error('smtp_test_failed', err.code || 'unknown', err.command || '');
+        return json({ error: 'mail_failed', code: err.code || 'unknown' }, 500);
       } finally {
         transport.close();
       }
-      return json({ ok: true, recipient: email, sender: user });
     }
 
+    if (b.action === 'issue_phone_activation') {
+      const userId = String(b.user_id || '');
+      let phone = String(b.phone || '').replace(/\D/g, '');
+      if (phone.startsWith('0092')) phone = '0' + phone.slice(4);
+      else if (phone.startsWith('92')) phone = '0' + phone.slice(2);
+      if (!/^03\d{9}$/.test(phone) || !/^[0-9a-f-]{36}$/i.test(userId)) return json({ error: 'bad_input' }, 400);
+      const { data, error } = await caller.rpc('issue_phone_activation', { p_user_id: userId, p_phone: phone });
+      if (error) return json({ error: error.message.includes('phone_already_claimed') ? 'phone_already_claimed' : error.message.includes('phone_mismatch') ? 'phone_mismatch' : 'activation_issue_failed' }, 400);
+      return json(data || { error: 'activation_issue_failed' });
+    }
+    if (b.action === 'list_phone_status') {
+      const { data, error } = await caller.rpc('admin_list_phone_status');
+      if (error) return json({ error: error.message || 'phone_status_unavailable' }, 500);
+      return json(data || { verified: [], pending: [] });
+    }
     if (b.action === 'list_recovery_emails') {       // صرف platform admin: ریکوری ای میلز کی masked فہرست
       const { data: rows, error } = await admin.from('account_recovery').select('user_id,email').limit(5000);
       if (error) return json({ error: error.message }, 500);
-      const masked = (value: string) => {
-        const email = String(value || '').trim().toLowerCase();
-        const at = email.lastIndexOf('@');
-        if (at < 1 || at === email.length - 1) return null;
-        const local = email.slice(0, at), domain = email.slice(at + 1);
-        return (local.length <= 2 ? local[0] : local.slice(0, 2)) + '***@' + domain;
-      };
-      return json({ emails: (rows || []).map(r => ({ user_id: r.user_id, email: masked(r.email) })).filter(r => r.email) });
+      return json({ emails: (rows || []).map(r => ({ user_id: r.user_id, email: String(r.email || '').trim() })).filter(r => r.email) });
     }
 
     if (b.action === 'recovery_update' || b.action === 'recovery_delete') {
@@ -154,7 +168,8 @@ Deno.serve(async req => {
       return json({ ok: true });
     }
     if (b.action === 'delete') {                       // {member_id}
-      const { data: m } = await admin.from('shop_members').select('user_id').eq('id', b.member_id).maybeSingle();
+      const { data: m } = await admin.from('shop_members').select('user_id,role').eq('id', b.member_id).maybeSingle();
+      if (m?.role === 'owner') return json({ error: 'owner_transfer_required' }, 409);
       await admin.from('shop_members').delete().eq('id', b.member_id);
       if (m?.user_id) {
         const { count } = await admin.from('shop_members').select('id', { count: 'exact', head: true }).eq('user_id', m.user_id);
